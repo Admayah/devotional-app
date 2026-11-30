@@ -60,3 +60,28 @@
   outline: none;
   border-color: var(--accent);
 }
+
+.error {
+  font-size: var(--text-label);
+  color: var(--danger);
+  margin: 0;
+}
+
+.hint {
+  font-size: var(--text-bo-body);
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.linkBtn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: var(--text-label);
+  cursor: pointer;
+  padding: 0;
+  font-family: var(--font-sans);
+  text-decoration: underline;
+  text-align: left;
+}

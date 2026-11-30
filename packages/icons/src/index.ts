@@ -57,7 +57,7 @@ export {
   IconDotsVertical,
   IconExternalLink,
   IconRefresh,
-  IconCheckCircle,
+  IconCircleCheck,
   IconCircle,
   IconSun,
   IconCloudUpload,
