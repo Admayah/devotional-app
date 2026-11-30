@@ -129,3 +129,50 @@
 }
 
 .listItem:last-child { border-bottom: none; }
+
+a.listItem {
+  text-decoration: none;
+  color: inherit;
+  transition: background var(--duration-fast);
+}
+
+a.listItem:hover { background: var(--highlight); }
+
+.statValue {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.listDate {
+  font-size: var(--text-label);
+  color: var(--text-secondary);
+  min-width: 90px;
+}
+
+.listTitle {
+  flex: 1;
+  font-size: var(--text-bo-body);
+  color: var(--text-primary);
+}
+
+.badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.badgeScheduled { background: #d1fae5; color: #065f46; }
+.badgeReview    { background: #fef3c7; color: #92400e; }
+.badgeDraft     { background: var(--highlight); color: var(--text-secondary); }
+
+.empty {
+  padding: var(--space-5);
+  color: var(--text-secondary);
+  font-size: var(--text-bo-body);
+  text-align: center;
+}
