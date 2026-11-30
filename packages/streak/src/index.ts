@@ -124,6 +124,9 @@ export function computeStreak(
   const dayResult: Map<string, "read" | "grace" | "missed"> = new Map();
 
   for (const dateStr of daysToProcess) {
+    // Today is still pending — never consumes grace or counts as missed
+    if (dateStr === today && !readSet.has(today)) continue;
+
     const date = parseDate(dateStr);
     const wk = dateToStr(weekStart(date));
 
