@@ -7,6 +7,7 @@ import { Welcome } from "./routes/Welcome.js";
 import { SignIn } from "./routes/SignIn.js";
 import { Code } from "./routes/Code.js";
 import { Today } from "./routes/Today.js";
+import { Reading } from "./routes/Reading.js";
 import { DevUi } from "./routes/DevUi.js";
 
 const queryClient = new QueryClient({
@@ -32,6 +33,7 @@ export function App() {
 
           {/* Reader routes */}
           <Route path="/" element={<Today />} />
+          <Route path="/reading/:date" element={<Reading />} />
 
           {/* Dev-only: UI component gallery */}
           {import.meta.env.DEV && (

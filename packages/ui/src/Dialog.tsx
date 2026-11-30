@@ -76,7 +76,7 @@ export function AlertDialog({
           <Button
             variant={variant === "danger" ? "danger" : "primary"}
             onClick={onConfirm}
-            loading={loading}
+            loading={loading ?? false}
           >
             {confirmLabel}
           </Button>

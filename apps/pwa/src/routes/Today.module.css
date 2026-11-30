@@ -51,8 +51,48 @@
   font-weight: 500;
   min-height: 44px;
   cursor: pointer;
+  border: none;
+  font-family: var(--font-sans);
 }
 
+/* Week row */
+.weekRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.weekDay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.weekDayName {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.weekDot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--border);
+  border: 2px solid transparent;
+}
+
+.dot_read { background: var(--accent-fill); }
+.dot_grace { background: transparent; border-color: var(--accent); }
+.dot_missed { background: var(--danger); opacity: 0.4; }
+.dot_today { background: transparent; border-color: var(--accent-fill); border-width: 2px; }
+.dot_upcoming { background: var(--border); opacity: 0.5; }
+.dot_none { background: var(--border); opacity: 0.3; }
+
+/* Card */
 .card {
   background: var(--surface);
   border-radius: var(--radius-card);
@@ -67,6 +107,7 @@
   font-size: var(--text-caption);
   color: var(--text-secondary);
   margin: 0;
+  font-weight: 500;
 }
 
 .cardTitle {
@@ -75,6 +116,19 @@
   font-weight: 500;
   color: var(--text-primary);
   margin: 0;
+  line-height: 1.4;
+}
+
+.cardVerse {
+  font-size: var(--text-body);
+  color: var(--text-secondary-strong);
+  margin: 0;
+  line-height: 1.6;
+  font-style: italic;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .cardActions {
@@ -93,7 +147,10 @@
   font-weight: 500;
   cursor: pointer;
   font-family: var(--font-sans);
+  transition: background var(--duration-fast);
 }
+
+.btnOutline:active { background: var(--highlight); }
 
 .btnPrimary {
   flex: 1;
@@ -105,5 +162,34 @@
   font-size: var(--text-label);
   font-weight: 500;
   cursor: pointer;
+  font-family: var(--font-sans);
+  transition: background var(--duration-fast);
+}
+
+.btnPrimary:active { background: var(--accent-pressed); }
+
+.btnRead {
+  background: var(--teal);
+}
+
+.errorCard {
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.errorText {
+  font-size: var(--text-label);
+  color: var(--danger);
+  margin: 0;
+}
+
+.retryBtn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: var(--text-label);
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0;
   font-family: var(--font-sans);
 }

@@ -1,5 +1,6 @@
 import "dotenv/config";
 import Fastify from "fastify";
+import { sql } from "drizzle-orm";
 import fastifyCookie from "@fastify/cookie";
 import fastifyJwt from "@fastify/jwt";
 import fastifyCors from "@fastify/cors";
@@ -16,13 +17,11 @@ const PORT = Number(process.env["API_PORT"] ?? 3000);
 const HOST = process.env["API_HOST"] ?? "0.0.0.0";
 const JWT_SECRET = process.env["JWT_SECRET"] ?? "dev-secret";
 
+const isProd = process.env["NODE_ENV"] === "production";
 const app = Fastify({
-  logger: {
-    level: process.env["NODE_ENV"] === "production" ? "info" : "debug",
-    transport: process.env["NODE_ENV"] !== "production"
-      ? { target: "pino-pretty" }
-      : undefined,
-  },
+  logger: isProd
+    ? { level: "info" }
+    : { level: "debug", transport: { target: "pino-pretty" } },
 });
 
 // ── Plugins ───────────────────────────────────────────────────────────────────
@@ -51,7 +50,7 @@ await app.register(publicRoutes, { prefix: "/" });
 
 app.get("/health", async () => {
   try {
-    await db.execute("SELECT 1");
+    await db.execute(sql`SELECT 1`);
     return { status: "ok", db: "ok" };
   } catch {
     return { status: "ok", db: "error" };

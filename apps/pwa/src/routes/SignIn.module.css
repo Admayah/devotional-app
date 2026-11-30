@@ -74,9 +74,21 @@
   border-width: 2px;
 }
 
+.error {
+  font-size: var(--text-label);
+  color: var(--danger);
+  margin: 0;
+}
+
 .legal {
   font-size: var(--text-caption);
   color: var(--text-secondary);
   margin: 0;
 }
 .legal a { color: var(--text-secondary); }
+
+select.dialCode {
+  appearance: none;
+  -webkit-appearance: none;
+  font-size: 13px;
+}

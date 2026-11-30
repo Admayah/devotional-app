@@ -12,6 +12,7 @@ import {
   primaryKey,
   pgEnum,
 } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 
 // ── Enums ─────────────────────────────────────────────────────────────────────
 
@@ -72,6 +73,7 @@ export const otpChallenges = pgTable("otp_challenges", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   consumedAt: timestamp("consumed_at", { withTimezone: true }),
   ipHash: text("ip_hash"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const pushSubscriptions = pgTable("push_subscriptions", {
@@ -156,7 +158,7 @@ export const versions = pgTable("versions", {
   textApprovedAt: timestamp("text_approved_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [unique().on(t.devotionalId, t.lang)]);
+}, (t) => ({ unqDevotionalLang: unique().on(t.devotionalId, t.lang) }));
 
 export const audioTracks = pgTable("audio_tracks", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -203,7 +205,7 @@ export const pronunciations = pgTable("pronunciations", {
   soundsLike: text("sounds_like"),
   createdBy: uuid("created_by").references(() => staffUsers.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [unique().on(t.lang, t.word)]);
+}, (t) => ({ unqLangWord: unique().on(t.lang, t.word) }));
 
 export const voices = pgTable("voices", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -235,7 +237,7 @@ export const readEvents = pgTable("read_events", {
   clientTime: timestamp("client_time", { withTimezone: true }).notNull(),
   syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
   source: readSourceEnum("source").notNull().default("read"),
-}, (t) => [unique().on(t.readerId, t.devotionalId)]);
+}, (t) => ({ unqReaderDevotional: unique().on(t.readerId, t.devotionalId) }));
 
 export const streakState = pgTable("streak_state", {
   readerId: uuid("reader_id").primaryKey().references(() => readers.id, { onDelete: "cascade" }),
@@ -251,7 +253,7 @@ export const bookmarks = pgTable("bookmarks", {
   readerId: uuid("reader_id").notNull().references(() => readers.id, { onDelete: "cascade" }),
   devotionalId: uuid("devotional_id").notNull().references(() => devotionals.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [primaryKey({ columns: [t.readerId, t.devotionalId] })]);
+}, (t) => ({ pk: primaryKey({ columns: [t.readerId, t.devotionalId] }) }));
 
 // ── Sharing ───────────────────────────────────────────────────────────────────
 
@@ -283,7 +285,7 @@ export const verses = pgTable("verses", {
   chapter: integer("chapter").notNull(),
   verse: integer("verse").notNull(),
   text: text("text").notNull(),
-}, (t) => [primaryKey({ columns: [t.translationCode, t.book, t.chapter, t.verse] })]);
+}, (t) => ({ pk: primaryKey({ columns: [t.translationCode, t.book, t.chapter, t.verse] }) }));
 
 export const translations = pgTable("translations", {
   code: text("code").primaryKey(),
@@ -314,3 +316,45 @@ export const auditLog = pgTable("audit_log", {
   ipHash: text("ip_hash"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ── Relations ─────────────────────────────────────────────────────────────────
+
+export const devotionalsRelations = relations(devotionals, ({ many }) => ({
+  versions: many(versions),
+  readEvents: many(readEvents),
+  revisions: many(revisions),
+}));
+
+export const versionsRelations = relations(versions, ({ one, many }) => ({
+  devotional: one(devotionals, { fields: [versions.devotionalId], references: [devotionals.id] }),
+  audioTracks: many(audioTracks),
+}));
+
+export const readersRelations = relations(readers, ({ many }) => ({
+  sessions: many(readerSessions),
+  readEvents: many(readEvents),
+  bookmarks: many(bookmarks),
+}));
+
+export const readEventsRelations = relations(readEvents, ({ one }) => ({
+  reader: one(readers, { fields: [readEvents.readerId], references: [readers.id] }),
+  devotional: one(devotionals, { fields: [readEvents.devotionalId], references: [devotionals.id] }),
+}));
+
+export const bookmarksRelations = relations(bookmarks, ({ one }) => ({
+  reader: one(readers, { fields: [bookmarks.readerId], references: [readers.id] }),
+  devotional: one(devotionals, { fields: [bookmarks.devotionalId], references: [devotionals.id] }),
+}));
+
+export const audioTracksRelations = relations(audioTracks, ({ one, many }) => ({
+  version: one(versions, { fields: [audioTracks.versionId], references: [versions.id] }),
+  lines: many(audioLines),
+}));
+
+export const audioLinesRelations = relations(audioLines, ({ one }) => ({
+  track: one(audioTracks, { fields: [audioLines.trackId], references: [audioTracks.id] }),
+}));
+
+export const readerSessionsRelations = relations(readerSessions, ({ one }) => ({
+  reader: one(readers, { fields: [readerSessions.readerId], references: [readers.id] }),
+}));

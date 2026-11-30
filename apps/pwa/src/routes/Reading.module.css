@@ -1,0 +1,157 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: calc(env(safe-area-inset-top) + var(--space-3)) var(--space-5) var(--space-3);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  z-index: var(--z-nav);
+}
+
+.back {
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.headerDate {
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.content {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.ref {
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: var(--text-display);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+  margin: 0;
+}
+
+.scripture {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  background: var(--highlight);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-btn) var(--radius-btn) 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-ref);
+  color: var(--text-primary);
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectionLabel {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.body p {
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  line-height: 1.75;
+  margin: 0;
+}
+
+.prayerSection {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--space-5);
+}
+
+.prayer {
+  font-family: var(--font-serif);
+  font-size: var(--text-body);
+  color: var(--text-secondary-strong);
+  line-height: 1.7;
+  font-style: italic;
+  margin: 0;
+}
+
+.readBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--teal);
+  color: #fff;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-label);
+  font-weight: 500;
+  align-self: flex-start;
+}
+
+.error {
+  color: var(--danger);
+  font-size: var(--text-label);
+}
+
+.retryBtn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: var(--text-label);
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0;
+  font-family: var(--font-sans);
+}
