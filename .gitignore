@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.turbo/
+*.local
+.env
+.env.*
+!.env.example
+coverage/
+playwright-report/
+test-results/
+.cache/
+*.tsbuildinfo
+
+# OS
+.DS_Store
+Thumbs.db

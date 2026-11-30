@@ -1,0 +1,48 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-chip);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.draft {
+  background: var(--chip-draft-bg);
+  color: var(--chip-draft-text);
+  border: 1px solid transparent;
+}
+
+.in_review {
+  background: var(--chip-review-bg);
+  color: var(--chip-review-text);
+  border: 1px solid transparent;
+}
+
+.scheduled {
+  background: var(--chip-scheduled-bg);
+  color: var(--chip-scheduled-text);
+  border: 1px solid transparent;
+}
+
+.published {
+  background: var(--chip-published-bg);
+  color: var(--chip-published-text);
+  border: 1px solid transparent;
+}
+
+/* Dark: use border instead of fill */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .draft { border-color: var(--chip-draft-text); }
+  :root:not([data-theme="light"]) .in_review { border-color: var(--chip-review-text); }
+  :root:not([data-theme="light"]) .scheduled { border-color: var(--chip-scheduled-text); }
+  :root:not([data-theme="light"]) .published { border-color: var(--chip-published-text); }
+}
+:root[data-theme="dark"] .draft { border-color: var(--chip-draft-text); }
+:root[data-theme="dark"] .in_review { border-color: var(--chip-review-text); }
+:root[data-theme="dark"] .scheduled { border-color: var(--chip-scheduled-text); }
+:root[data-theme="dark"] .published { border-color: var(--chip-published-text); }

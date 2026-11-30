@@ -1,0 +1,185 @@
+/*
+ * Design tokens — light mode defaults, dark mode via media query + data-theme.
+ * PRD §6, design-system.md, and §6.2 amendments all applied here.
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap");
+
+:root {
+  /* ── Colour: backgrounds ───────────────────────────────────────── */
+  --bg: #faf5ec;           /* Ivory */
+  --surface: #ffffff;      /* Warm white — cards / elevated surfaces */
+
+  /* ── Colour: text ───────────────────────────────────────────────── */
+  --text-primary: #2e2a24;        /* Ink */
+  --text-secondary: #8c8478;      /* Warm gray (captions ≥13px only) */
+  --text-secondary-strong: #6f685d; /* For essential secondary text (§6.2 #3) */
+
+  /* ── Colour: accent ─────────────────────────────────────────────── */
+  --accent: #c1603a;          /* Terracotta — icons, links, rings, streak badge */
+  --accent-fill: #a34f2f;     /* Primary button fill (§6.2 D6, AA-safe) */
+  --accent-pressed: #9a4728;  /* accent-fill darkened ~8% */
+  --teal: #2f6e5e;            /* Deep teal — completed / success */
+  --gold: #d9a44a;            /* Soft gold — bookmarks, highlights */
+  --gold-tint: #f6e7c6;       /* Soft gold at ~15% — in-review chip bg, highlight */
+
+  /* ── Colour: border / divider ───────────────────────────────────── */
+  --border: #e4dacb;          /* Sand */
+
+  /* ── Colour: status chip backgrounds (light) ────────────────────── */
+  --chip-draft-bg: #e4dacb;        /* Sand */
+  --chip-draft-text: #2e2a24;      /* Ink */
+  --chip-review-bg: #f6e7c6;       /* Soft gold tint */
+  --chip-review-text: #6b4a0e;
+  --chip-scheduled-bg: #f3ddd2;    /* Terracotta tint */
+  --chip-scheduled-text: #8a3f1e;
+  --chip-published-bg: #d6e9e3;    /* Teal tint */
+  --chip-published-text: #1f5245;
+
+  /* ── Colour: danger ─────────────────────────────────────────────── */
+  --danger: #9c3b2a;          /* Destructive confirm buttons (§6.2 #4) */
+
+  /* ── Colour: special ────────────────────────────────────────────── */
+  --locked-bg: rgba(140, 132, 120, 0.12);  /* Locked field (§6.2 #6) */
+  --highlight: #f6e7c6;                    /* Read-along highlight (§6.2 #7) */
+  --scrim: rgba(46, 42, 36, 0.48);         /* Sheet/dialog overlay (§6.2 #8) */
+
+  /* ── On-accent text (always dark in dark mode per §6.2 #1) ─────── */
+  --on-accent: #ffffff;        /* text/icons ON Terracotta or Teal fills */
+
+  /* ── Typography ─────────────────────────────────────────────────── */
+  --font-serif: "Lora", Georgia, serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+
+  --text-display: 2rem;         /* 32px — Lora 600 / 1.2 */
+  --text-h1: 1.5rem;            /* 24px — Lora 600 / 1.3 */
+  --text-h2: 1.25rem;           /* 20px — Lora 500 / 1.3 */
+  --text-ref: 1.125rem;         /* 18px — Lora 500 / 1.4 */
+  --text-body: 1.0625rem;       /* 17px — Inter 400 / 1.6 */
+  --text-label: 0.9375rem;      /* 15px — Inter 500 / 1.2 */
+  --text-caption: 0.8125rem;    /* 13px — Inter 400 / 1.3 */
+  --text-bo-body: 0.875rem;     /* 14px — back office tables/forms */
+
+  /* ── Spacing (base 4px) ─────────────────────────────────────────── */
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px — screen margin */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px — min button height */
+
+  /* ── Radius ─────────────────────────────────────────────────────── */
+  --radius-card: 1rem;    /* 16px */
+  --radius-btn: 0.75rem;  /* 12px */
+  --radius-pill: 1.5rem;  /* 24px */
+  --radius-chip: 0.75rem; /* 12px */
+  --radius-input: 0.75rem;
+
+  /* ── Shadow ─────────────────────────────────────────────────────── */
+  --shadow-card: 0 1px 0 0 var(--border);  /* subtle 1px bottom border */
+
+  /* ── Z-index ────────────────────────────────────────────────────── */
+  --z-nav: 100;
+  --z-sheet: 200;
+  --z-dialog: 300;
+  --z-toast: 400;
+
+  /* ── Motion ─────────────────────────────────────────────────────── */
+  --duration-fast: 150ms;
+  --duration-default: 200ms;
+  --duration-slow: 250ms;
+  --easing: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Dark mode ────────────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1e1b17;
+    --surface: #2a2621;
+    --text-primary: #f2ece1;
+    --text-secondary: #a89f90;
+    --text-secondary-strong: #a89f90;
+    --accent: #d97a50;
+    --accent-fill: #c1673c;
+    --accent-pressed: #b35f36;
+    --teal: #4a9683;
+    --border: #3a352e;
+    --locked-bg: rgba(168, 159, 144, 0.14);
+    --highlight: rgba(217, 164, 74, 0.16);
+    --on-accent: #1e1b17;   /* dark text on accent fills (§6.2 #1) */
+    /* Status chips — dark: transparent fill, border+text only (§6.2 #5) */
+    --chip-draft-bg: transparent;
+    --chip-draft-text: #f2ece1;
+    --chip-review-bg: transparent;
+    --chip-review-text: #d9a44a;
+    --chip-scheduled-bg: transparent;
+    --chip-scheduled-text: #d97a50;
+    --chip-published-bg: transparent;
+    --chip-published-text: #4a9683;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #1e1b17;
+  --surface: #2a2621;
+  --text-primary: #f2ece1;
+  --text-secondary: #a89f90;
+  --text-secondary-strong: #a89f90;
+  --accent: #d97a50;
+  --accent-fill: #c1673c;
+  --accent-pressed: #b35f36;
+  --teal: #4a9683;
+  --border: #3a352e;
+  --locked-bg: rgba(168, 159, 144, 0.14);
+  --highlight: rgba(217, 164, 74, 0.16);
+  --on-accent: #1e1b17;
+  --chip-draft-bg: transparent;
+  --chip-draft-text: #f2ece1;
+  --chip-review-bg: transparent;
+  --chip-review-text: #d9a44a;
+  --chip-scheduled-bg: transparent;
+  --chip-scheduled-text: #d97a50;
+  --chip-published-bg: transparent;
+  --chip-published-text: #4a9683;
+}
+
+/* ── Base reset ───────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-btn);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

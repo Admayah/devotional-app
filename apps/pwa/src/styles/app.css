@@ -1,0 +1,39 @@
+/* PWA-specific global styles — tokens already imported from @devotional/tokens/styles */
+
+#root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Max-width column centred on larger screens */
+.pwa-column {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Safe-area padding for notched phones */
+.safe-top { padding-top: env(safe-area-inset-top); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Bottom nav placeholder height so content isn't hidden behind it */
+.has-bottom-nav { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+
+/* Focus ring customisation for touch devices */
+@media (hover: none) {
+  :focus-visible { outline: none; }
+}
+
+/* Smooth scrolling */
+html { scroll-behavior: smooth; }
+
+/* Selection colour */
+::selection {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--text-primary);
+}

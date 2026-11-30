@@ -1,0 +1,97 @@
+/** Typed token names — use these in TypeScript to reference CSS custom properties. */
+export const tokens = {
+  color: {
+    bg: "var(--bg)",
+    surface: "var(--surface)",
+    textPrimary: "var(--text-primary)",
+    textSecondary: "var(--text-secondary)",
+    textSecondaryStrong: "var(--text-secondary-strong)",
+    accent: "var(--accent)",
+    accentFill: "var(--accent-fill)",
+    accentPressed: "var(--accent-pressed)",
+    teal: "var(--teal)",
+    gold: "var(--gold)",
+    goldTint: "var(--gold-tint)",
+    border: "var(--border)",
+    danger: "var(--danger)",
+    lockedBg: "var(--locked-bg)",
+    highlight: "var(--highlight)",
+    scrim: "var(--scrim)",
+    onAccent: "var(--on-accent)",
+  },
+  font: {
+    serif: "var(--font-serif)",
+    sans: "var(--font-sans)",
+  },
+  text: {
+    display: "var(--text-display)",
+    h1: "var(--text-h1)",
+    h2: "var(--text-h2)",
+    ref: "var(--text-ref)",
+    body: "var(--text-body)",
+    label: "var(--text-label)",
+    caption: "var(--text-caption)",
+    boBody: "var(--text-bo-body)",
+  },
+  space: {
+    1: "var(--space-1)",
+    2: "var(--space-2)",
+    3: "var(--space-3)",
+    4: "var(--space-4)",
+    5: "var(--space-5)",
+    6: "var(--space-6)",
+    8: "var(--space-8)",
+    10: "var(--space-10)",
+    12: "var(--space-12)",
+  },
+  radius: {
+    card: "var(--radius-card)",
+    btn: "var(--radius-btn)",
+    pill: "var(--radius-pill)",
+    chip: "var(--radius-chip)",
+    input: "var(--radius-input)",
+  },
+  z: {
+    nav: "var(--z-nav)",
+    sheet: "var(--z-sheet)",
+    dialog: "var(--z-dialog)",
+    toast: "var(--z-toast)",
+  },
+  duration: {
+    fast: "var(--duration-fast)",
+    default: "var(--duration-default)",
+    slow: "var(--duration-slow)",
+  },
+} as const;
+
+/** Theme values for programmatic use (actual hex values, not CSS vars). */
+export const theme = {
+  light: {
+    bg: "#faf5ec",
+    surface: "#ffffff",
+    textPrimary: "#2e2a24",
+    textSecondary: "#8c8478",
+    textSecondaryStrong: "#6f685d",
+    accent: "#c1603a",
+    accentFill: "#a34f2f",
+    teal: "#2f6e5e",
+    gold: "#d9a44a",
+    border: "#e4dacb",
+    danger: "#9c3b2a",
+  },
+  dark: {
+    bg: "#1e1b17",
+    surface: "#2a2621",
+    textPrimary: "#f2ece1",
+    textSecondary: "#a89f90",
+    textSecondaryStrong: "#a89f90",
+    accent: "#d97a50",
+    accentFill: "#c1673c",
+    teal: "#4a9683",
+    gold: "#d9a44a",
+    border: "#3a352e",
+    danger: "#9c3b2a",
+  },
+} as const;
+
+export type Theme = "light" | "dark" | "system";
