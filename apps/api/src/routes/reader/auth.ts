@@ -21,7 +21,6 @@ export async function readerAuthRoutes(app: FastifyInstance) {
   /** POST /v1/auth/otp/request */
   app.post("/otp/request", {
     config: { rateLimit: { max: 5, timeWindow: "10 minutes" } },
-    schema: { body: OtpRequestSchema },
   }, async (req, reply) => {
     const { phone: rawPhone, purpose } = OtpRequestSchema.parse(req.body);
 
@@ -54,7 +53,6 @@ export async function readerAuthRoutes(app: FastifyInstance) {
   /** POST /v1/auth/otp/verify */
   app.post("/otp/verify", {
     config: { rateLimit: { max: 10, timeWindow: "10 minutes" } },
-    schema: { body: OtpVerifySchema },
   }, async (req, reply) => {
     const { phone: rawPhone, code, deviceLabel } = OtpVerifySchema.parse(req.body);
 

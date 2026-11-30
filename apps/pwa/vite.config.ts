@@ -60,7 +60,8 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/v1": "http://localhost:3000",
-      "/s": "http://localhost:3000",
+      // /s/:shareId — only 8-char base64url share IDs (not /src/...)
+      "^/s/[A-Za-z0-9_-]{8}": "http://localhost:3000",
     },
   },
   define: {

@@ -159,9 +159,7 @@ export async function readerRoutes(app: FastifyInstance) {
 
   // ── Reads ─────────────────────────────────────────────────────────────────
 
-  app.post("/reads", {
-    schema: { body: CreateReadEventSchema },
-  }, async (req, reply) => {
+  app.post("/reads", async (req, reply) => {
     const readerId = req.readerId;
     const { devotionalId, localDate, clientTime, source } = CreateReadEventSchema.parse(req.body);
 
