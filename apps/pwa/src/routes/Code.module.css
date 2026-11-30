@@ -15,11 +15,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
-  padding: calc(env(safe-area-inset-top) + var(--space-6)) var(--space-6) var(--space-8);
+  gap: var(--space-3);
+  padding: calc(env(safe-area-inset-top) + var(--space-8)) var(--space-6) calc(var(--space-10) + 1.5rem);
   background: var(--accent);
-  min-height: 220px;
-  background-image: radial-gradient(ellipse at 70% 20%, rgba(255,255,255,0.12) 0%, transparent 60%);
+  min-height: min(42vh, 280px);
+  background-image:
+    radial-gradient(ellipse at 75% 15%, rgba(255,255,255,0.18) 0%, transparent 50%),
+    radial-gradient(ellipse at 15% 85%, rgba(0,0,0,0.1) 0%, transparent 45%);
 }
 
 .back {
@@ -39,34 +41,36 @@
 
 .back:hover { background: rgba(255,255,255,0.15); }
 
-.smsIcon {
-  font-size: 2.5rem;
-  line-height: 1;
-  margin-bottom: var(--space-1);
+.msgIcon {
+  width: 60px;
+  height: 60px;
+  filter: drop-shadow(0 2px 12px rgba(0,0,0,0.18));
 }
 
 .heroTitle {
   font-family: var(--font-serif);
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   font-weight: 600;
   color: rgba(255,255,255,0.95);
   margin: 0;
+  letter-spacing: -0.01em;
 }
 
 .heroSub {
-  font-size: 0.85rem;
-  color: rgba(255,255,255,0.75);
+  font-size: 0.875rem;
+  color: rgba(255,255,255,0.7);
   margin: 0;
   text-align: center;
+  line-height: 1.5;
 }
 
 .heroSub strong {
   color: rgba(255,255,255,0.95);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 
-/* ── Card ─────────────────────────────────────────────────────────────────── */
+/* ── Card — slides up over hero ───────────────────────────────────────────── */
 
 .card {
   flex: 1;
@@ -74,10 +78,14 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-5);
-  padding: var(--space-7) var(--space-5) calc(var(--space-8) + env(safe-area-inset-bottom));
+  margin-top: -1.5rem;
+  padding: var(--space-6) var(--space-5) calc(var(--space-8) + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-radius: 1.25rem 1.25rem 0 0;
+  box-shadow: 0 -4px 24px rgba(0,0,0,0.08);
   max-width: 480px;
   width: 100%;
-  margin: 0 auto;
+  align-self: center;
 }
 
 .title {
@@ -87,6 +95,7 @@
   color: var(--text-primary);
   margin: 0;
   align-self: flex-start;
+  line-height: 1.25;
 }
 
 /* ── Error ────────────────────────────────────────────────────────────────── */

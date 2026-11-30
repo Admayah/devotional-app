@@ -59,8 +59,12 @@ export function DevotionalForm() {
       if (isNew) return adminApi.createDevotional(body);
       return adminApi.updateDevotional(id!, body);
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       void qc.invalidateQueries({ queryKey: ["admin", "devotionals"] });
+      if (isNew && "id" in data) {
+        navigate(`/devotionals/${data.id}`, { replace: true });
+        return;
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     },

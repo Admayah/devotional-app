@@ -24,13 +24,16 @@ export function SignIn() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const full = `${country.dial}${phone.replace(/[\s\-()]/g, "")}`;
+    const digits = phone.replace(/[\s\-()]/g, "");
+    const local = digits.startsWith("0") ? digits.slice(1) : digits;
+    const full = `${country.dial}${local}`;
     const ok = await requestOtp(full);
     if (ok) navigate("/sign-in/code", { state: { phone: full, flag: country.flag } });
   };
 
   const bare = phone.replace(/[\s\-()]/g, "");
-  const canSubmit = bare.length >= 7 && bare.length <= 15;
+  const local = bare.startsWith("0") ? bare.slice(1) : bare;
+  const canSubmit = local.length >= 7 && local.length <= 15;
 
   return (
     <div className={styles.root}>

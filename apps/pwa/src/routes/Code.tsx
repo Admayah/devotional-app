@@ -60,8 +60,15 @@ export function Code() {
         <Link to="/sign-in" className={styles.back} aria-label="Back">
           <IconChevronLeft size={20} />
         </Link>
-        <div className={styles.smsIcon} aria-hidden>
-          <span>{flag}</span>
+        <div className={styles.msgIcon} aria-hidden>
+          <svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="10" width="48" height="30" rx="5" fill="white" fillOpacity="0.92"/>
+            <path d="M4 40 L4 44 L10 40 H52 V10 H4 V40Z" fill="white" fillOpacity="0.92"/>
+            <line x1="14" y1="21" x2="42" y2="21" stroke="#C1603A" strokeWidth="2.5" strokeLinecap="round"/>
+            <line x1="14" y1="29" x2="34" y2="29" stroke="#C1603A" strokeWidth="2.5" strokeLinecap="round"/>
+            <circle cx="43" cy="13" r="8" fill="#C1603A"/>
+            <text x="43" y="17" textAnchor="middle" fill="white" fontSize="10" fontWeight="700" fontFamily="system-ui">{flag}</text>
+          </svg>
         </div>
         <p className={styles.heroTitle}>Check your messages</p>
         <p className={styles.heroSub}>
