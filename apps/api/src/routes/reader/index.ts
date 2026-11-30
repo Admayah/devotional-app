@@ -6,7 +6,7 @@ import { CreateReadEventSchema, CreateShareSchema } from "@devotional/types";
 import { computeStreak } from "@devotional/streak";
 import { db } from "../../db/index.js";
 import {
-  readers, devotionals, versions, readEvents, streakState,
+  readers, devotionals, readEvents,
   bookmarks, shares, shareEvents,
 } from "../../db/schema.js";
 import { requireReader } from "../../plugins/requireReader.js";
@@ -220,7 +220,7 @@ export async function readerRoutes(app: FastifyInstance) {
     }).parse(req.body);
 
     const patch = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined));
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-explicit-any
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await db.update(readers).set(patch as any).where(eq(readers.id, req.readerId));
     return reply.send({ ok: true });
   });
