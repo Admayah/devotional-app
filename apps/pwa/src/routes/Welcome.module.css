@@ -1,53 +1,109 @@
+/* ── Root — full-bleed terracotta ───────────────────────────────────────── */
+
 .root {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background: var(--bg);
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-5);
+  /* Layered radial gradients give depth to the terracotta field */
+  background: #9a3d20;
+  background-image:
+    radial-gradient(ellipse at 50% 15%, #d9735a 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 85%, #6b2910 0%, transparent 50%),
+    radial-gradient(ellipse at 10% 70%, rgba(220,130,80,0.25) 0%, transparent 40%);
+  padding:
+    calc(env(safe-area-inset-top) + var(--space-5))
+    var(--space-5)
+    calc(var(--space-8) + env(safe-area-inset-bottom));
 }
 
-.inner {
-  width: 100%;
-  max-width: 400px;
+/* ── Hero — flame + wordmark + headline ──────────────────────────────────── */
+
+.hero {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-6);
+  justify-content: center;
+  gap: 0;
   text-align: center;
+  padding-bottom: var(--space-8);
+}
+
+.flame {
+  width: 88px;
+  height: 88px;
+  margin-bottom: var(--space-4);
+  filter: drop-shadow(0 4px 24px rgba(0,0,0,0.25));
 }
 
 .wordmark {
   font-family: var(--font-serif);
-  font-size: 2rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  color: var(--accent);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  margin: 0 0 var(--space-8);
 }
 
 .headline {
   font-family: var(--font-serif);
-  font-size: var(--text-display);
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  font-weight: 500;
+  font-style: italic;
+  line-height: 1.35;
+  color: rgba(255,255,255,0.95);
+  margin: 0;
+  max-width: 300px;
+  text-shadow: 0 1px 12px rgba(0,0,0,0.15);
+}
+
+/* ── Actions — CTA + legal ───────────────────────────────────────────────── */
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 400px;
+  align-self: center;
+}
+
+/* Ivory pill button */
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 56px;
+  background: rgba(250, 245, 236, 0.96);
+  color: #8a3518;
+  border-radius: var(--radius-btn);
+  font-family: var(--font-sans);
+  font-size: 1rem;
   font-weight: 600;
-  line-height: 1.2;
-  color: var(--text-primary);
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: background var(--duration-fast), transform var(--duration-fast);
+  box-shadow: 0 2px 16px rgba(0,0,0,0.2);
+}
+
+.cta:hover  { background: #faf5ec; }
+.cta:active { transform: scale(0.98); }
+
+/* Legal links */
+.legal {
+  font-size: var(--text-caption);
+  color: rgba(255,255,255,0.35);
   margin: 0;
 }
 
-.actions {
-  width: 100%;
-}
-
-.link {
-  color: inherit;
+.legal a {
+  color: rgba(255,255,255,0.35);
   text-decoration: none;
 }
 
-.legal {
-  font-size: var(--text-caption);
-  color: var(--text-secondary);
-  margin: 0;
-}
-.legal a {
-  color: var(--text-secondary);
+.legal a:hover {
+  color: rgba(255,255,255,0.6);
 }
