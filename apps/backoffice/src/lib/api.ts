@@ -1,17 +1,36 @@
+// ── Auth token storage ────────────────────────────────────────────────────────
+
+export function getAdminToken(): string | null {
+  try { return localStorage.getItem("admin_at"); } catch { return null; }
+}
+
+export function setAdminToken(token: string): void {
+  try { localStorage.setItem("admin_at", token); } catch {}
+}
+
+export function clearAdminToken(): void {
+  try { localStorage.removeItem("admin_at"); } catch {}
+}
+
+// ── HTTP client ───────────────────────────────────────────────────────────────
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(path, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init.headers as Record<string, string> | undefined ?? {}),
-    },
-  });
+  const token = getAdminToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(init.headers as Record<string, string> | undefined ?? {}),
+  };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const res = await fetch(path, { ...init, headers });
   if (!res.ok) {
     const body = await res.json().catch(() => ({})) as { error?: { message?: string } };
     throw new Error(body.error?.message ?? `HTTP ${res.status}`);
   }
   return res.json() as Promise<T>;
 }
+
+// ── Types ─────────────────────────────────────────────────────────────────────
 
 export type DevotionalStatus = "draft" | "in_review" | "scheduled";
 
@@ -40,6 +59,31 @@ export interface DevotionalDetail {
   status: DevotionalStatus;
   versions: VersionDetail[];
 }
+
+export interface StaffInfo {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+}
+
+// ── Auth API ──────────────────────────────────────────────────────────────────
+
+export const authApi = {
+  requestMagicLink: (email: string) =>
+    request<{ ok: boolean; _devToken?: string }>("/v1/admin/auth/magic-link", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+
+  verifyMagicLink: (token: string) =>
+    request<{ token: string; staff: StaffInfo }>(`/v1/admin/auth/magic-link/verify?token=${encodeURIComponent(token)}`),
+
+  signOut: () =>
+    request<{ ok: boolean }>("/v1/admin/auth/sign-out", { method: "POST", body: JSON.stringify({}) }),
+};
+
+// ── Admin API ─────────────────────────────────────────────────────────────────
 
 export const adminApi = {
   listDevotionals: (params?: { page?: number; status?: string }) => {

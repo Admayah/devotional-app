@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Dashboard } from "./routes/Dashboard.js";
 import { SignIn } from "./routes/SignIn.js";
+import { MagicLinkLanding } from "./routes/MagicLinkLanding.js";
 import { Devotionals } from "./routes/Devotionals.js";
 import { DevotionalForm } from "./routes/DevotionalForm.js";
 
@@ -13,6 +14,7 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/sign-in" element={<SignIn />} />
+          <Route path="/magic-link" element={<MagicLinkLanding />} />
           <Route path="/" element={<Dashboard />} />
           <Route path="/devotionals" element={<Devotionals />} />
           <Route path="/devotionals/new" element={<DevotionalForm />} />

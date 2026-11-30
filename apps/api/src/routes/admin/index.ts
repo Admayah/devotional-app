@@ -1,81 +1,334 @@
 import type { FastifyInstance } from "fastify";
+import { eq, and, desc, asc, count, gte, lte } from "drizzle-orm";
+import { db } from "../../db/index.js";
+import { devotionals, versions, revisions, readers } from "../../db/schema.js";
+import { requireAdmin } from "../../plugins/requireAdmin.js";
+
+const PAGE_SIZE = 20;
+const VALID_STATUSES = ["draft", "in_review", "scheduled"] as const;
+type DevoStatus = (typeof VALID_STATUSES)[number];
+
+function isValidStatus(s: string): s is DevoStatus {
+  return (VALID_STATUSES as readonly string[]).includes(s);
+}
 
 export async function adminRoutes(app: FastifyInstance) {
-  /** GET /v1/admin/dashboard */
-  app.get("/dashboard", async (_req, reply) => reply.send({
-    today: null,
-    next7Days: [],
-    awaitingReview: [],
-    coverage: { en: 0 },
-  }));
+  app.addHook("preHandler", requireAdmin);
 
-  /** GET /v1/admin/devotionals */
-  app.get("/devotionals", async (_req, reply) => reply.send({ data: [], total: 0, page: 1 }));
+  // ── Dashboard ─────────────────────────────────────────────────────────────
 
-  /** POST /v1/admin/devotionals */
-  app.post("/devotionals", async (_req, reply) => reply.status(201).send({ id: "new-dev-id" }));
+  app.get("/dashboard", async (_req, reply) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const in7Days = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-  /** GET /v1/admin/devotionals/:id */
-  app.get("/devotionals/:id", async (_req, reply) =>
-    reply.status(404).send({ error: { code: "not_found", message: "Not found" } }));
+    // Monday of current week
+    const now = new Date();
+    const dayOfWeek = now.getDay();
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - ((dayOfWeek + 6) % 7));
+    const weekStart = monday.toISOString().slice(0, 10);
 
-  /** PATCH /v1/admin/devotionals/:id */
-  app.patch("/devotionals/:id", async (_req, reply) => reply.send({ ok: true }));
+    const [upcoming, [awaitingRow], [publishedRow], [readerRow]] = await Promise.all([
+      db.query.devotionals.findMany({
+        where: and(
+          eq(devotionals.status, "scheduled"),
+          gte(devotionals.date, today),
+          lte(devotionals.date, in7Days),
+        ),
+        with: {
+          versions: {
+            where: (v, { eq: eqFn }) => eqFn(v.lang, "en"),
+          },
+        },
+        orderBy: [asc(devotionals.date)],
+      }),
+      db.select({ count: count() }).from(devotionals).where(eq(devotionals.status, "in_review")),
+      db.select({ count: count() }).from(devotionals).where(
+        and(eq(devotionals.status, "scheduled"), gte(devotionals.date, weekStart), lte(devotionals.date, today)),
+      ),
+      db.select({ count: count() }).from(readers),
+    ]);
 
-  /** POST /v1/admin/devotionals/:id/submit */
-  app.post("/devotionals/:id/submit", async (_req, reply) => reply.send({ ok: true }));
-
-  /** POST /v1/admin/devotionals/:id/send-back */
-  app.post("/devotionals/:id/send-back", async (_req, reply) => reply.send({ ok: true }));
-
-  /** POST /v1/admin/devotionals/:id/schedule */
-  app.post("/devotionals/:id/schedule", async (_req, reply) => reply.send({ ok: true }));
-
-  /** POST /v1/admin/devotionals/:id/unschedule */
-  app.post("/devotionals/:id/unschedule", async (_req, reply) => reply.send({ ok: true }));
-
-  /** GET /v1/admin/scripture/lookup */
-  app.get("/scripture/lookup", async (req, reply) => {
-    const { ref, translation } = req.query as { ref?: string; translation?: string };
-    if (!ref) return reply.status(400).send({ error: { code: "missing_ref", message: "ref required" } });
-    return reply.send({ ref, translation: translation ?? "KJV", verses: [], text: "" });
+    return reply.send({
+      today: upcoming.find((d) => d.date === today) ?? null,
+      next7Days: upcoming.map((d) => ({
+        id: d.id, date: d.date, status: d.status,
+        title: d.versions[0]?.title ?? null,
+      })),
+      awaitingReview: Number(awaitingRow?.count ?? 0),
+      publishedThisWeek: Number(publishedRow?.count ?? 0),
+      activeReaders: Number(readerRow?.count ?? 0),
+    });
   });
 
-  /** GET/PATCH /v1/admin/devotionals/:id/versions/:lang */
+  // ── Devotionals list ──────────────────────────────────────────────────────
+
+  app.get("/devotionals", async (req, reply) => {
+    const q = req.query as { page?: string; status?: string };
+    const pageNum = Math.max(1, Number(q.page ?? 1));
+    const offset = (pageNum - 1) * PAGE_SIZE;
+    const statusFilter = q.status && isValidStatus(q.status) ? q.status : undefined;
+
+    const whereClause = statusFilter ? eq(devotionals.status, statusFilter) : undefined;
+
+    const [rows, [totalRow]] = await Promise.all([
+      db.query.devotionals.findMany({
+        where: whereClause,
+        with: { versions: { where: (v, { eq: eqFn }) => eqFn(v.lang, "en") } },
+        orderBy: [desc(devotionals.date)],
+        limit: PAGE_SIZE,
+        offset,
+      }),
+      db.select({ count: count() }).from(devotionals).where(whereClause),
+    ]);
+
+    return reply.send({
+      data: rows.map((r) => ({
+        id: r.id,
+        date: r.date,
+        status: r.status,
+        title: r.versions[0]?.title || undefined,
+      })),
+      total: Number(totalRow?.count ?? 0),
+      page: pageNum,
+    });
+  });
+
+  // ── Create devotional ─────────────────────────────────────────────────────
+
+  app.post("/devotionals", async (req, reply) => {
+    const body = req.body as Record<string, string | undefined>;
+    const {
+      date, title = "", scriptureRef = "", translationCode = "KJV",
+      scriptureText = "", reflection = "", prayer = "", shareLine = "", note,
+    } = body;
+
+    if (!date) return reply.status(400).send({ error: { code: "missing_date", message: "date is required." } });
+
+    const rows = await db.insert(devotionals).values({
+      date,
+      status: "draft",
+      createdBy: req.staffId,
+    }).returning({ id: devotionals.id });
+
+    const devo = rows[0];
+    if (!devo) return reply.status(500).send({ error: { code: "insert_failed", message: "Failed to create." } });
+
+    await db.insert(versions).values({
+      devotionalId: devo.id,
+      lang: "en",
+      title,
+      scriptureRef,
+      translationCode,
+      scriptureText,
+      reflection,
+      prayer,
+      shareLine,
+    });
+
+    await db.insert(revisions).values({
+      devotionalId: devo.id,
+      authorStaffId: req.staffId,
+      action: "created",
+      note: note ?? null,
+    });
+
+    return reply.status(201).send({ id: devo.id });
+  });
+
+  // ── Get devotional ────────────────────────────────────────────────────────
+
+  app.get("/devotionals/:id", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const devo = await db.query.devotionals.findFirst({
+      where: eq(devotionals.id, id),
+      with: { versions: true },
+    });
+    if (!devo) return reply.status(404).send({ error: { code: "not_found", message: "Not found." } });
+
+    return reply.send({
+      id: devo.id,
+      date: devo.date,
+      status: devo.status,
+      versions: devo.versions.map((v) => ({
+        lang: v.lang,
+        title: v.title,
+        scriptureRef: v.scriptureRef,
+        translationCode: v.translationCode,
+        scriptureText: v.scriptureText,
+        reflection: v.reflection,
+        prayer: v.prayer,
+        shareLine: v.shareLine,
+        textStatus: v.textStatus,
+      })),
+    });
+  });
+
+  // ── Update devotional ─────────────────────────────────────────────────────
+
+  app.patch("/devotionals/:id", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const body = req.body as Record<string, string | undefined>;
+    const now = new Date();
+
+    if (body.date) {
+      await db.update(devotionals)
+        .set({ date: body.date, updatedAt: now })
+        .where(eq(devotionals.id, id));
+    }
+
+    await db.insert(versions).values({
+      devotionalId: id,
+      lang: "en",
+      title: body.title ?? "",
+      scriptureRef: body.scriptureRef ?? "",
+      translationCode: body.translationCode ?? "KJV",
+      scriptureText: body.scriptureText ?? "",
+      reflection: body.reflection ?? "",
+      prayer: body.prayer ?? "",
+      shareLine: body.shareLine ?? "",
+      updatedAt: now,
+    }).onConflictDoUpdate({
+      target: [versions.devotionalId, versions.lang],
+      set: {
+        title: body.title ?? "",
+        scriptureRef: body.scriptureRef ?? "",
+        translationCode: body.translationCode ?? "KJV",
+        scriptureText: body.scriptureText ?? "",
+        reflection: body.reflection ?? "",
+        prayer: body.prayer ?? "",
+        shareLine: body.shareLine ?? "",
+        updatedAt: now,
+      },
+    });
+
+    await db.insert(revisions).values({
+      devotionalId: id,
+      authorStaffId: req.staffId,
+      action: "saved",
+    });
+
+    return reply.send({ ok: true });
+  });
+
+  // ── Workflow transitions ───────────────────────────────────────────────────
+
+  app.post("/devotionals/:id/submit", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { note } = (req.body ?? {}) as { note?: string };
+
+    await db.update(devotionals)
+      .set({ status: "in_review", submittedNote: note ?? null, updatedAt: new Date() })
+      .where(eq(devotionals.id, id));
+
+    await db.insert(revisions).values({
+      devotionalId: id,
+      authorStaffId: req.staffId,
+      action: "submitted",
+      note: note ?? null,
+    });
+
+    return reply.send({ ok: true });
+  });
+
+  app.post("/devotionals/:id/send-back", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { note } = (req.body ?? {}) as { note?: string };
+
+    await db.update(devotionals)
+      .set({ status: "draft", sendbackNote: note ?? null, updatedAt: new Date() })
+      .where(eq(devotionals.id, id));
+
+    await db.insert(revisions).values({
+      devotionalId: id,
+      authorStaffId: req.staffId,
+      action: "sent_back",
+      note: note ?? null,
+    });
+
+    return reply.send({ ok: true });
+  });
+
+  app.post("/devotionals/:id/schedule", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const now = new Date();
+
+    await db.update(devotionals)
+      .set({ status: "scheduled", scheduledAt: now, updatedAt: now })
+      .where(eq(devotionals.id, id));
+
+    await db.insert(revisions).values({
+      devotionalId: id,
+      authorStaffId: req.staffId,
+      action: "scheduled",
+    });
+
+    return reply.send({ ok: true });
+  });
+
+  app.post("/devotionals/:id/unschedule", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const now = new Date();
+
+    await db.update(devotionals)
+      .set({ status: "draft", scheduledAt: null, updatedAt: now })
+      .where(eq(devotionals.id, id));
+
+    await db.insert(revisions).values({
+      devotionalId: id,
+      authorStaffId: req.staffId,
+      action: "unscheduled",
+    });
+
+    return reply.send({ ok: true });
+  });
+
+  // ── Revision history ──────────────────────────────────────────────────────
+
+  app.get("/devotionals/:id/revisions", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const rows = await db.query.revisions.findMany({
+      where: eq(revisions.devotionalId, id),
+      orderBy: [desc(revisions.createdAt)],
+    });
+    return reply.send(rows.map((r) => ({
+      id: r.id, action: r.action, note: r.note, createdAt: r.createdAt,
+    })));
+  });
+
+  // ── Stubs (Phase 3+) ──────────────────────────────────────────────────────
+
   app.get("/devotionals/:id/versions/:lang", async (_req, reply) => reply.send(null));
   app.patch("/devotionals/:id/versions/:lang", async (_req, reply) => reply.send({ ok: true }));
 
-  /** Staff team routes */
   app.get("/team", async (_req, reply) => reply.send([]));
   app.patch("/team/:id", async (_req, reply) => reply.send({ ok: true }));
   app.post("/team/:id/deactivate", async (_req, reply) => reply.send({ ok: true }));
   app.post("/team/:id/reactivate", async (_req, reply) => reply.send({ ok: true }));
 
-  /** GET /v1/admin/voices */
   app.get("/voices", async (_req, reply) => reply.send([]));
-
-  /** GET/POST/DELETE /v1/admin/pronunciations */
   app.get("/pronunciations", async (_req, reply) => reply.send([]));
   app.post("/pronunciations", async (_req, reply) => reply.status(201).send({ ok: true }));
   app.delete("/pronunciations/:id", async (_req, reply) => reply.send({ ok: true }));
 
-  /** CSV import */
-  app.post("/imports", async (_req, reply) => reply.status(201).send({ id: "new-import-id", report: null }));
+  app.get("/scripture/lookup", async (req, reply) => {
+    const { ref, translation } = req.query as { ref?: string; translation?: string };
+    if (!ref) return reply.status(400).send({ error: { code: "missing_ref", message: "ref required." } });
+    return reply.send({ ref, translation: translation ?? "KJV", verses: [], text: "" });
+  });
+
+  app.post("/imports", async (_req, reply) => reply.status(201).send({ id: crypto.randomUUID(), report: null }));
   app.post("/imports/:id/confirm", async (_req, reply) => reply.send({ ok: true }));
 
-  /** Invites */
   app.post("/invites", async (_req, reply) => reply.status(201).send({ ok: true }));
   app.post("/invites/:token/accept", async (_req, reply) => reply.send({ ok: true }));
 
-  /** Revision history */
-  app.get("/devotionals/:id/revisions", async (_req, reply) => reply.send([]));
   app.post("/revisions/:rid/restore", async (_req, reply) => reply.send({ ok: true }));
 
-  /** Narration */
   app.post("/devotionals/:id/versions/:lang/narrate", async (_req, reply) => reply.status(202).send({ ok: true }));
   app.post("/devotionals/:id/versions/:lang/translate", async (_req, reply) => reply.status(202).send({ ok: true }));
   app.post("/devotionals/:id/versions/:lang/approve-text", async (_req, reply) => reply.send({ ok: true }));
-  app.get("/tracks/:id", async (_req, reply) => reply.status(404).send({ error: { code: "not_found", message: "Not found" } }));
+  app.get("/tracks/:id", async (_req, reply) => reply.status(404).send({ error: { code: "not_found", message: "Not found." } }));
   app.patch("/tracks/:id/lines/:lineId", async (_req, reply) => reply.send({ ok: true }));
   app.post("/tracks/:id/lines/:lineId/regenerate", async (_req, reply) => reply.status(202).send({ ok: true }));
   app.post("/tracks/:id/lines/:lineId/recording", async (_req, reply) => reply.status(202).send({ ok: true }));
