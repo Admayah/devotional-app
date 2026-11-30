@@ -1,19 +1,93 @@
+/* ── Layout ──────────────────────────────────────────────────────────────── */
+
 .root {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
   background: var(--bg);
-  align-items: center;
-  padding: var(--space-5);
-  padding-top: calc(var(--space-12) + env(safe-area-inset-top));
 }
 
-.inner {
-  width: 100%;
-  max-width: 400px;
+/* ── Hero (brand) section ───────────────────────────────────────────────── */
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: calc(env(safe-area-inset-top) + var(--space-6)) var(--space-6) var(--space-8);
+  background: var(--accent);
+  min-height: 260px;
+  /* Warm radial highlight */
+  background-image: radial-gradient(ellipse at 70% 20%, rgba(255,255,255,0.12) 0%, transparent 60%);
+}
+
+.back {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + var(--space-4));
+  left: var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: rgba(255,255,255,0.85);
+  transition: background var(--duration-fast);
+  text-decoration: none;
+}
+
+.back:hover { background: rgba(255,255,255,0.15); }
+
+.flame {
+  width: 48px;
+  height: 48px;
+}
+
+.wordmark {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: rgba(255,255,255,0.95);
+  letter-spacing: 0.04em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.verse {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: rgba(255,255,255,0.80);
+  text-align: center;
+  line-height: 1.6;
+  max-width: 300px;
+}
+
+.ref {
+  display: block;
+  font-style: normal;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  margin-top: var(--space-2);
+}
+
+/* ── Form card ────────────────────────────────────────────────────────────── */
+
+.card {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  padding: var(--space-7) var(--space-5) calc(var(--space-8) + env(safe-area-inset-bottom));
+  max-width: 480px;
+  width: 100%;
+  margin: 0 auto;
 }
 
 .title {
@@ -22,13 +96,16 @@
   font-weight: 600;
   color: var(--text-primary);
   margin: 0;
+  line-height: 1.25;
 }
 
 .helper {
   font-size: var(--text-label);
   color: var(--text-secondary-strong);
-  margin: 0;
+  margin: -var(--space-3) 0 0;
 }
+
+/* ── Form ─────────────────────────────────────────────────────────────────── */
 
 .form {
   display: flex;
@@ -39,40 +116,87 @@
 .phoneRow {
   display: flex;
   gap: var(--space-2);
+  align-items: stretch;
+}
+
+/* Country selector pill */
+.flagWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 52px;
+  padding: 0 var(--space-3);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-input);
+  cursor: pointer;
+  flex-shrink: 0;
+  user-select: none;
+  transition: border-color var(--duration-fast);
+}
+
+.flagWrap:focus-within {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+
+.flagEmoji {
+  font-size: 1.2rem;
+  line-height: 1;
 }
 
 .dialCode {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 48px;
-  min-width: 72px;
-  padding: 0 var(--space-3);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-input);
-  background: var(--surface);
+  font-size: 0.85rem;
+  font-weight: 500;
   color: var(--text-primary);
-  font-size: var(--text-label);
   font-family: var(--font-sans);
-  cursor: pointer;
+  letter-spacing: 0.01em;
 }
 
+.chevron {
+  color: var(--text-secondary);
+}
+
+/* Hidden native select that covers the pill */
+.flagSelect {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  font-size: 16px; /* Prevent iOS zoom */
+}
+
+/* Phone number input */
 .phoneInput {
   flex: 1;
-  height: 48px;
+  height: 52px;
   padding: 0 var(--space-4);
+  background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-input);
-  background: var(--surface);
   color: var(--text-primary);
-  font-size: var(--text-label);
+  font-size: 1rem;
   font-family: var(--font-sans);
+  letter-spacing: 0.03em;
+  transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
 }
+
+.phoneInput::placeholder {
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
 .phoneInput:focus {
   outline: none;
   border-color: var(--accent);
   border-width: 2px;
+  box-shadow: 0 0 0 3px rgba(193, 96, 58, 0.12);
 }
+
+/* ── Error ────────────────────────────────────────────────────────────────── */
 
 .error {
   font-size: var(--text-label);
@@ -80,15 +204,17 @@
   margin: 0;
 }
 
+/* ── Legal ────────────────────────────────────────────────────────────────── */
+
 .legal {
   font-size: var(--text-caption);
   color: var(--text-secondary);
   margin: 0;
+  line-height: 1.5;
 }
-.legal a { color: var(--text-secondary); }
 
-select.dialCode {
-  appearance: none;
-  -webkit-appearance: none;
-  font-size: 13px;
+.legal a {
+  color: var(--text-secondary-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
