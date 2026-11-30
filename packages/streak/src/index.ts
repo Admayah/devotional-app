@@ -80,6 +80,9 @@ export function computeStreak(
   // Index read events by localDate (only the day matters for streak)
   const readSet = new Set(reads.map((r) => r.localDate));
 
+  // All devotional dates (for thisWeek display — includes future days this week)
+  const allDevSet = new Set(devotionals.map((d) => d.date));
+
   // Sort devotional dates ascending, up to and including today
   const devDates = [...new Set(devotionals.map((d) => d.date))]
     .filter((d) => d <= today)
@@ -206,7 +209,7 @@ export function computeStreak(
     const dateStr = dateToStr(d);
     let status: DayStatus;
 
-    if (!devSet.has(dateStr)) {
+    if (!allDevSet.has(dateStr)) {
       status = "none";
     } else if (dateStr > today) {
       status = "upcoming";
@@ -226,7 +229,7 @@ export function computeStreak(
     status = "new";
   } else if (streakBroken && current === 0) {
     status = "lost";
-  } else if (graceUsedThisWeek && !readSet.has(today)) {
+  } else if (graceUsedThisWeek && !readSet.has(today) && devSet.has(today)) {
     status = "grace";
   } else {
     status = "active";
