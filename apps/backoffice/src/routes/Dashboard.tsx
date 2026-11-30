@@ -32,7 +32,7 @@ function StatCard({ label, value }: { label: string; value: number | undefined }
 }
 
 function statusBadge(status: string) {
-  const map: Record<string, string> = {
+  const map: Record<string, string | undefined> = {
     scheduled: styles.badgeScheduled,
     in_review: styles.badgeReview,
     draft: styles.badgeDraft,
