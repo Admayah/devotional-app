@@ -94,6 +94,8 @@ export interface DevotionalOut {
   reflection: string;
   prayer: string;
   shareLine: string;
+  isRead?: boolean;
+  isBookmarked?: boolean;
 }
 
 export interface ReadState {
@@ -128,7 +130,7 @@ export interface TodayResponse {
 export const reader = {
   today: () => request<TodayResponse>("/v1/today"),
 
-  devotional: (date: string) => request<DevotionalOut & { isRead: boolean }>(`/v1/devotionals/${date}`),
+  devotional: (date: string) => request<DevotionalOut>(`/v1/devotionals/${date}`),
 
   createRead: (payload: { devotionalId: string; localDate: string; clientTime: string; source: "read" | "listen"; clientId: string }) =>
     request<{ ok: boolean }>("/v1/reads", { method: "POST", body: JSON.stringify(payload) }),
@@ -137,6 +139,54 @@ export const reader = {
 
   me: () => request<{
     id: string; timezone: string; readingLang: string; listeningLang: string;
-    reminderEnabled: boolean; appearance: string; textSize: string;
+    reminderEnabled: boolean; reminderTime?: string; appearance: string; textSize: string;
   }>("/v1/me"),
+
+  updateMe: (body: {
+    appearance?: string;
+    textSize?: string;
+    readingLang?: string;
+    listeningLang?: string;
+    reminderEnabled?: boolean;
+    reminderTime?: string;
+  }) =>
+    request<{ ok: boolean }>("/v1/me", { method: "PATCH", body: JSON.stringify(body) }),
+};
+
+// ── Bookmarks ─────────────────────────────────────────────────────────────────
+
+export interface BookmarkItem {
+  devotionalId: string;
+  date: string;
+  title: string;
+  scriptureRef: string;
+  createdAt: string;
+}
+
+export const bookmarkApi = {
+  list: () => request<BookmarkItem[]>("/v1/bookmarks"),
+  add: (devotionalId: string) =>
+    request<{ ok: boolean }>(`/v1/bookmarks/${devotionalId}`, { method: "PUT" }),
+  remove: (devotionalId: string) =>
+    request<{ ok: boolean }>(`/v1/bookmarks/${devotionalId}`, { method: "DELETE" }),
+};
+
+// ── Shares ────────────────────────────────────────────────────────────────────
+
+export const shareApi = {
+  create: (body: {
+    devotionalId: string;
+    lang: string;
+    style: "terracotta" | "ivory" | "night";
+    format: "story" | "square";
+  }) =>
+    request<{ id: string; url: string }>("/v1/shares", { method: "POST", body: JSON.stringify(body) }),
+
+  logEvent: (body: {
+    target: string;
+    shareId?: string;
+    style?: string;
+    format?: string;
+  }) =>
+    request<{ ok: boolean }>("/v1/share-events", { method: "POST", body: JSON.stringify(body) }),
 };

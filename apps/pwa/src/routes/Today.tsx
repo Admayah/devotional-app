@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@devotional/ui";
+import { IconBookmark, IconUser } from "@devotional/icons";
 import { useToday } from "../hooks/useToday.js";
 import { getAccessToken } from "../lib/api.js";
 import styles from "./Today.module.css";
@@ -34,14 +35,30 @@ export function Today() {
             <p className={styles.date}>{dateStr}</p>
             <p className={styles.greeting}>{greeting}</p>
           </div>
-          <button
-            className={styles.streakBadge}
-            aria-label={`Streak: ${streak?.current ?? 0} days`}
-            onClick={() => navigate("/streak")}
-          >
-            <span aria-hidden>🔥</span>
-            <span>{streak?.current ?? 0}</span>
-          </button>
+          <div className={styles.headerRight}>
+            <button
+              className={styles.iconBtn}
+              aria-label="Bookmarks"
+              onClick={() => navigate("/bookmarks")}
+            >
+              <IconBookmark size={22} />
+            </button>
+            <button
+              className={styles.iconBtn}
+              aria-label="Profile"
+              onClick={() => navigate("/profile")}
+            >
+              <IconUser size={22} />
+            </button>
+            <button
+              className={styles.streakBadge}
+              aria-label={`Streak: ${streak?.current ?? 0} days`}
+              onClick={() => navigate("/streak")}
+            >
+              <span aria-hidden>🔥</span>
+              <span>{streak?.current ?? 0}</span>
+            </button>
+          </div>
         </header>
 
         {/* Week ring */}

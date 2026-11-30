@@ -8,6 +8,8 @@ import { SignIn } from "./routes/SignIn.js";
 import { Code } from "./routes/Code.js";
 import { Today } from "./routes/Today.js";
 import { Reading } from "./routes/Reading.js";
+import { Bookmarks } from "./routes/Bookmarks.js";
+import { Profile } from "./routes/Profile.js";
 import { DevUi } from "./routes/DevUi.js";
 
 const queryClient = new QueryClient({
@@ -34,6 +36,8 @@ export function App() {
           {/* Reader routes */}
           <Route path="/" element={<Today />} />
           <Route path="/reading/:date" element={<Reading />} />
+          <Route path="/bookmarks" element={<Bookmarks />} />
+          <Route path="/profile" element={<Profile />} />
 
           {/* Dev-only: UI component gallery */}
           {import.meta.env.DEV && (

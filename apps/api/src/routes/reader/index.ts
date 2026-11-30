@@ -1,10 +1,14 @@
 import type { FastifyInstance } from "fastify";
+import { randomBytes } from "node:crypto";
 import { eq, and, lte, desc, sql } from "drizzle-orm";
 import { z } from "zod";
-import { CreateReadEventSchema } from "@devotional/types";
+import { CreateReadEventSchema, CreateShareSchema } from "@devotional/types";
 import { computeStreak } from "@devotional/streak";
 import { db } from "../../db/index.js";
-import { readers, devotionals, versions, readEvents, streakState } from "../../db/schema.js";
+import {
+  readers, devotionals, versions, readEvents, streakState,
+  bookmarks, shares, shareEvents,
+} from "../../db/schema.js";
 import { requireReader } from "../../plugins/requireReader.js";
 
 export async function readerRoutes(app: FastifyInstance) {
@@ -15,9 +19,8 @@ export async function readerRoutes(app: FastifyInstance) {
 
   app.get("/today", async (req, reply) => {
     const readerId = req.readerId;
-    const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD in server tz
+    const today = new Date().toISOString().slice(0, 10);
 
-    // 1. Find today's scheduled devotional + reader's preferred language version
     const reader = await db.query.readers.findFirst({
       where: eq(readers.id, readerId),
     });
@@ -36,7 +39,6 @@ export async function readerRoutes(app: FastifyInstance) {
       },
     });
 
-    // 2. Check if already read today
     let isRead = false;
     let readAt: string | null = null;
     if (devotional) {
@@ -52,10 +54,8 @@ export async function readerRoutes(app: FastifyInstance) {
       }
     }
 
-    // 3. Compute streak
     const streak = await _getStreak(readerId, today);
 
-    // 4. Format response
     let devotionalOut = null;
     if (devotional) {
       const v = devotional.versions.find((x) => x.lang === lang) ?? devotional.versions[0];
@@ -116,6 +116,10 @@ export async function readerRoutes(app: FastifyInstance) {
       where: and(eq(readEvents.readerId, readerId), eq(readEvents.devotionalId, devotional.id)),
     });
 
+    const bookmarked = await db.query.bookmarks.findFirst({
+      where: and(eq(bookmarks.readerId, readerId), eq(bookmarks.devotionalId, devotional.id)),
+    });
+
     return reply.send({
       id: devotional.id,
       date: devotional.date,
@@ -127,6 +131,7 @@ export async function readerRoutes(app: FastifyInstance) {
       prayer: v.prayer,
       shareLine: v.shareLine,
       isRead: !!existing,
+      isBookmarked: !!bookmarked,
     });
   });
 
@@ -160,7 +165,6 @@ export async function readerRoutes(app: FastifyInstance) {
     const readerId = req.readerId;
     const { devotionalId, localDate, clientTime, source } = CreateReadEventSchema.parse(req.body);
 
-    // Idempotent — ignore if already recorded
     const existing = await db.query.readEvents.findFirst({
       where: and(eq(readEvents.readerId, readerId), eq(readEvents.devotionalId, devotionalId)),
     });
@@ -217,7 +221,6 @@ export async function readerRoutes(app: FastifyInstance) {
       textSize: z.enum(["standard", "large"]).optional(),
     }).parse(req.body);
 
-    // Runtime-filter undefined before passing to Drizzle (exactOptionalPropertyTypes)
     const patch = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined));
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-explicit-any
     await db.update(readers).set(patch as any).where(eq(readers.id, req.readerId));
@@ -226,17 +229,87 @@ export async function readerRoutes(app: FastifyInstance) {
 
   // ── Bookmarks ─────────────────────────────────────────────────────────────
 
-  app.get("/bookmarks", async (_req, reply) => reply.send([]));
-  app.put("/bookmarks/:devotionalId", async (_req, reply) => reply.status(201).send({ ok: true }));
-  app.delete("/bookmarks/:devotionalId", async (_req, reply) => reply.send({ ok: true }));
+  app.get("/bookmarks", async (req, reply) => {
+    const readerId = req.readerId;
+    const readerRow = await db.query.readers.findFirst({ where: eq(readers.id, readerId) });
+    const lang = readerRow?.readingLang ?? "en";
+
+    const rows = await db.query.bookmarks.findMany({
+      where: eq(bookmarks.readerId, readerId),
+      with: {
+        devotional: {
+          with: {
+            versions: {
+              where: (v, { or, eq: eqFn }) => or(eqFn(v.lang, lang), eqFn(v.lang, "en")),
+            },
+          },
+        },
+      },
+      orderBy: [desc(bookmarks.createdAt)],
+    });
+
+    return reply.send(
+      rows.map((b) => {
+        const devVersions = b.devotional?.versions ?? [];
+        const v = devVersions.find((x) => x.lang === lang) ?? devVersions[0];
+        return {
+          devotionalId: b.devotionalId,
+          date: b.devotional?.date ?? "",
+          title: v?.title ?? "",
+          scriptureRef: v?.scriptureRef ?? "",
+          createdAt: b.createdAt.toISOString(),
+        };
+      }),
+    );
+  });
+
+  app.put("/bookmarks/:devotionalId", async (req, reply) => {
+    const { devotionalId } = z.object({ devotionalId: z.string().uuid() }).parse(req.params);
+    await db.insert(bookmarks).values({ readerId: req.readerId, devotionalId }).onConflictDoNothing();
+    return reply.status(201).send({ ok: true });
+  });
+
+  app.delete("/bookmarks/:devotionalId", async (req, reply) => {
+    const { devotionalId } = z.object({ devotionalId: z.string().uuid() }).parse(req.params);
+    await db.delete(bookmarks).where(
+      and(eq(bookmarks.readerId, req.readerId), eq(bookmarks.devotionalId, devotionalId)),
+    );
+    return reply.send({ ok: true });
+  });
 
   // ── Shares ────────────────────────────────────────────────────────────────
 
-  app.post("/shares", async (_req, reply) => reply.send({
-    id: "dev-share-id",
-    url: `${process.env["PUBLIC_URL"] ?? "http://localhost:5173"}/s/dev-share-id`,
-  }));
-  app.post("/share-events", async (_req, reply) => reply.status(201).send({ ok: true }));
+  app.post("/shares", async (req, reply) => {
+    const body = CreateShareSchema.parse(req.body);
+    const id = randomBytes(5).toString("base64url");
+    const PUBLIC_URL = process.env["PUBLIC_URL"] ?? "http://localhost:5173";
+    await db.insert(shares).values({
+      id,
+      devotionalId: body.devotionalId,
+      lang: body.lang,
+      style: body.style,
+      format: body.format,
+      referrerHash: null,
+    });
+    return reply.send({ id, url: `${PUBLIC_URL}/s/${id}` });
+  });
+
+  app.post("/share-events", async (req, reply) => {
+    const body = z.object({
+      shareId: z.string().optional(),
+      target: z.string(),
+      style: z.enum(["terracotta", "ivory", "night"]).optional(),
+      format: z.enum(["story", "square"]).optional(),
+    }).parse(req.body);
+    await db.insert(shareEvents).values({
+      shareId: body.shareId ?? null,
+      readerId: req.readerId,
+      target: body.target,
+      style: body.style ?? null,
+      format: body.format ?? null,
+    });
+    return reply.status(201).send({ ok: true });
+  });
 
   // ── Misc ──────────────────────────────────────────────────────────────────
 
@@ -250,14 +323,12 @@ export async function readerRoutes(app: FastifyInstance) {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 async function _getStreak(readerId: string, today: string) {
-  // Pull all scheduled devotional dates up to today
   const devotionalDays = await db
     .select({ date: devotionals.date })
     .from(devotionals)
     .where(and(eq(devotionals.status, "scheduled"), lte(devotionals.date, today)))
     .orderBy(devotionals.date);
 
-  // Pull all read events for this reader
   const reads = await db
     .select({ localDate: sql<string>`${readEvents.localDate}`, devotionalId: readEvents.devotionalId, clientTime: readEvents.clientTime })
     .from(readEvents)

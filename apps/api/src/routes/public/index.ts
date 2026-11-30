@@ -1,4 +1,7 @@
 import type { FastifyInstance } from "fastify";
+import { eq } from "drizzle-orm";
+import { db } from "../../db/index.js";
+import { shares, devotionals, versions } from "../../db/schema.js";
 
 export async function publicRoutes(app: FastifyInstance) {
   /** GET /v1/public/devotionals/:date */
@@ -13,22 +16,40 @@ export async function publicRoutes(app: FastifyInstance) {
   app.get("/s/:shareId", async (req, reply) => {
     const { shareId } = req.params as { shareId: string };
     const appName = process.env["APP_NAME"] ?? "Daily Word";
+    const PUBLIC_URL = process.env["PUBLIC_URL"] ?? "http://localhost:5173";
+
+    const share = await db.query.shares.findFirst({ where: eq(shares.id, shareId) });
+    if (!share) return reply.status(404).send("Not found");
+
+    const lang = share.lang;
+    const devotional = await db.query.devotionals.findFirst({
+      where: eq(devotionals.id, share.devotionalId),
+      with: {
+        versions: { where: (v, { or, eq: eqFn }) => or(eqFn(v.lang, lang), eqFn(v.lang, "en")) },
+      },
+    });
+
+    const v = devotional?.versions.find((x) => x.lang === lang) ?? devotional?.versions[0];
+    const title = v?.title ?? appName;
+    const description = v?.shareLine ?? `Read today's devotional on ${appName}`;
+
     const html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${appName} — Shared Devotional</title>
-<meta name="description" content="Read today's devotional on ${appName}">
-<meta property="og:title" content="${appName}">
-<meta property="og:description" content="Read or listen in 3 minutes…">
+<title>${title} — ${appName}</title>
+<meta name="description" content="${description}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
 <meta property="og:image" content="/og/${shareId}.png">
-<meta property="og:url" content="${process.env["PUBLIC_URL"] ?? "http://localhost:5173"}/s/${shareId}">
+<meta property="og:url" content="${PUBLIC_URL}/s/${shareId}">
 <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
-<p>Shared devotional (${shareId}) — full page in Phase 3</p>
-<a href="${process.env["PUBLIC_URL"] ?? "http://localhost:5173"}/welcome?ref=${shareId}">Get the free app</a>
+<p>${title}</p>
+<p>${description}</p>
+<a href="${PUBLIC_URL}/welcome?ref=${shareId}">Get the free app</a>
 </body>
 </html>`;
     return reply.type("text/html").send(html);

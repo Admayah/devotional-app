@@ -23,6 +23,32 @@
   justify-content: space-between;
 }
 
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.iconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: var(--radius-btn);
+  transition: color var(--duration-fast), background var(--duration-fast);
+}
+
+.iconBtn:hover {
+  color: var(--text-primary);
+  background: var(--highlight);
+}
+
 .date {
   font-size: var(--text-caption);
   color: var(--text-secondary);
