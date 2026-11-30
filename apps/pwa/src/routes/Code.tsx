@@ -99,6 +99,7 @@ export function Code() {
 
         <Button
           fullWidth
+          className={styles.verifyBtn}
           onClick={() => handleVerify()}
           loading={loading || otpState === "verifying"}
           disabled={code.length !== 6 || otpState === "success"}

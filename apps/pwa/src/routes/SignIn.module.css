@@ -16,9 +16,10 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
+  /* extra bottom padding leaves room for the card overlap tab */
   padding: calc(env(safe-area-inset-top) + var(--space-8)) var(--space-6) calc(var(--space-10) + 1.5rem);
   background: var(--accent);
-  min-height: min(55vh, 340px);
+  min-height: min(50vh, 300px);
   background-image:
     radial-gradient(ellipse at 75% 15%, rgba(255,255,255,0.18) 0%, transparent 50%),
     radial-gradient(ellipse at 15% 85%, rgba(0,0,0,0.1) 0%, transparent 45%);
@@ -53,12 +54,12 @@
   font-weight: 600;
   color: rgba(255,255,255,0.65);
   letter-spacing: 0.2em;
-  margin: calc(-1 * var(--space-1)) 0 0;
   text-transform: uppercase;
+  margin: 0;
 }
 
 .verse {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-1) 0 0;
   font-family: var(--font-serif);
   font-style: italic;
   font-size: 0.925rem;
@@ -82,12 +83,10 @@
 /* ── Form card — slides up over hero ─────────────────────────────────────── */
 
 .card {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
   margin-top: -1.5rem;
-  padding: var(--space-6) var(--space-5) calc(var(--space-8) + env(safe-area-inset-bottom));
+  padding: var(--space-8) var(--space-5) calc(var(--space-8) + env(safe-area-inset-bottom));
   background: var(--bg);
   border-radius: 1.25rem 1.25rem 0 0;
   box-shadow: 0 -4px 24px rgba(0,0,0,0.08);
@@ -101,14 +100,15 @@
   font-size: var(--text-h1);
   font-weight: 600;
   color: var(--text-primary);
-  margin: 0;
+  margin: 0 0 var(--space-2);
   line-height: 1.25;
 }
 
 .helper {
   font-size: var(--text-label);
   color: var(--text-secondary-strong);
-  margin: calc(-1 * var(--space-3)) 0 0;
+  margin: 0 0 var(--space-5);
+  line-height: 1.4;
 }
 
 /* ── Form ─────────────────────────────────────────────────────────────────── */
@@ -116,7 +116,7 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 /* Unified phone input box */
@@ -212,12 +212,12 @@
   margin: 0;
 }
 
-/* ── Legal ────────────────────────────────────────────────────────────────── */
+/* ── Legal — anchored to bottom of card ──────────────────────────────────── */
 
 .legal {
+  margin-top: var(--space-5);
   font-size: var(--text-caption);
   color: var(--text-secondary);
-  margin: 0;
   line-height: 1.5;
 }
 

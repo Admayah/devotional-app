@@ -64,7 +64,7 @@ export function SignIn() {
       {/* ── Form card ── */}
       <div className={styles.card}>
         <h1 className={styles.title}>Enter your phone number</h1>
-        <p className={styles.helper}>We'll send a 6-digit code — no password needed.</p>
+        <p className={styles.helper}>No password needed — we'll text you a code.</p>
 
         <form onSubmit={handleSubmit} className={styles.form}>
           <div className={styles.phoneRow}>
