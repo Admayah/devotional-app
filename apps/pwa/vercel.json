@@ -2,8 +2,8 @@
   "buildCommand": "cd ../.. && pnpm --filter pwa build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/v1/:path*", "destination": "$API_URL/v1/:path*" },
-    { "source": "/s/:shareId", "destination": "$API_URL/s/:shareId" },
+    { "source": "/v1/:path*", "destination": "https://daily-word-api.onrender.com/v1/:path*" },
+    { "source": "/s/:shareId", "destination": "https://daily-word-api.onrender.com/s/:shareId" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
