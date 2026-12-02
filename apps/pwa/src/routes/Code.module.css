@@ -84,6 +84,8 @@
   max-width: 480px;
   width: 100%;
   align-self: center;
+  /* fills remaining viewport so resend row sits in lower half */
+  min-height: calc(100dvh - min(36vh, 240px) + 1.5rem);
 }
 
 .title {
@@ -121,7 +123,8 @@
   justify-content: space-between;
   width: 100%;
   gap: var(--space-4);
-  margin-top: var(--space-4);
+  margin-top: auto;
+  padding-top: var(--space-6);
 }
 
 .resendCooldown {

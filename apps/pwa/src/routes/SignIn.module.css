@@ -93,6 +93,8 @@
   max-width: 480px;
   width: 100%;
   align-self: center;
+  /* fills remaining viewport so legal text anchors to true bottom */
+  min-height: calc(100dvh - min(50vh, 300px) + 1.5rem);
 }
 
 .title {
@@ -215,7 +217,8 @@
 /* ── Legal — anchored to bottom of card ──────────────────────────────────── */
 
 .legal {
-  margin-top: var(--space-5);
+  margin-top: auto;
+  padding-top: var(--space-6);
   font-size: var(--text-caption);
   color: var(--text-secondary);
   line-height: 1.5;
