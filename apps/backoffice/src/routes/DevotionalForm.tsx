@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, StatusChip } from "@devotional/ui";
+import { Button, StatusChip, Skeleton } from "@devotional/ui";
 import { adminApi, type DevotionalStatus } from "../lib/api.js";
 import styles from "./DevotionalForm.module.css";
 
@@ -102,6 +102,7 @@ export function DevotionalForm() {
 
   return (
     <div className={styles.root}>
+      {/* ── Sidebar ── */}
       <aside className={styles.sidebar}>
         <div className={styles.wordmark}>Daily Word</div>
         <nav className={styles.nav}>
@@ -112,214 +113,284 @@ export function DevotionalForm() {
         </nav>
       </aside>
 
+      {/* ── Main ── */}
       <main className={styles.main}>
-        <header className={styles.header}>
-          <div className={styles.headerLeft}>
-            <button className={styles.back} onClick={() => navigate("/devotionals")}>← Back</button>
-            <h1 className={styles.title}>{isNew ? "New devotional" : "Edit devotional"}</h1>
-          </div>
-          {!isNew && <StatusChip status={currentStatus} />}
-        </header>
-
-        {!isNew && isLoadingExisting && (
-          <p className={styles.loadingMsg}>Loading…</p>
-        )}
-
-        {error && (
-          <div className={styles.errorBanner} role="alert">
-            <span>{error}</span>
-            <button className={styles.dismissBtn} onClick={() => setError(null)} aria-label="Dismiss">×</button>
-          </div>
-        )}
-
-        <form
-          className={styles.form}
-          onSubmit={(e) => { e.preventDefault(); saveDraft(); }}
-          noValidate
-        >
-          <div className={styles.formRow}>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="date">Date *</label>
-              <input
-                id="date"
-                type="date"
-                className={styles.input}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
+        <div className={styles.inner}>
+          <header className={styles.header}>
+            <div className={styles.headerLeft}>
+              <button className={styles.back} onClick={() => navigate("/devotionals")}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                Back
+              </button>
+              <h1 className={styles.title}>{isNew ? "New devotional" : "Edit devotional"}</h1>
             </div>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="translation">Bible translation</label>
-              <select
-                id="translation"
-                className={styles.select}
-                value={translationCode}
-                onChange={(e) => setTranslationCode(e.target.value)}
-              >
-                {TRANSLATIONS.map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </select>
+            {!isNew && <StatusChip status={currentStatus} />}
+          </header>
+
+          {error && (
+            <div className={styles.errorBanner} role="alert">
+              <span>{error}</span>
+              <button className={styles.dismissBtn} onClick={() => setError(null)} aria-label="Dismiss">×</button>
             </div>
-          </div>
+          )}
 
-          <div className={styles.field}>
-            <div className={styles.labelRow}>
-              <label className={styles.label} htmlFor="title">Title *</label>
-              <span className={styles.counter}>{title.length}/80</span>
+          {/* ── Loading skeleton (edit mode only) ── */}
+          {!isNew && isLoadingExisting ? (
+            <div className={styles.loadingForm}>
+              <div className={styles.loadingSection}>
+                <Skeleton width="25%" height={11} borderRadius="4px" />
+                <div className={styles.loadingRow}>
+                  <Skeleton width="100%" height={42} borderRadius="8px" />
+                  <Skeleton width="100%" height={42} borderRadius="8px" />
+                </div>
+                <Skeleton width="100%" height={42} borderRadius="8px" />
+              </div>
+              <div className={styles.loadingSection}>
+                <Skeleton width="25%" height={11} borderRadius="4px" />
+                <Skeleton width="100%" height={42} borderRadius="8px" />
+                <Skeleton width="100%" height={80} borderRadius="8px" />
+              </div>
+              <div className={styles.loadingSection}>
+                <Skeleton width="25%" height={11} borderRadius="4px" />
+                <Skeleton width="100%" height={220} borderRadius="8px" />
+                <Skeleton width="100%" height={110} borderRadius="8px" />
+              </div>
+              <div className={styles.loadingSection}>
+                <Skeleton width="25%" height={11} borderRadius="4px" />
+                <Skeleton width="100%" height={42} borderRadius="8px" />
+                <Skeleton width="100%" height={80} borderRadius="8px" />
+              </div>
             </div>
-            <input
-              id="title"
-              type="text"
-              className={styles.input}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Walking in the Light"
-              required
-              maxLength={80}
-            />
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="scriptureRef">Scripture reference *</label>
-            <input
-              id="scriptureRef"
-              type="text"
-              className={styles.input}
-              value={scriptureRef}
-              onChange={(e) => setScriptureRef(e.target.value)}
-              placeholder="e.g. John 3:16-17"
-              required
-            />
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="scriptureText">
-              Scripture text <span className={styles.optLabel}>(optional — auto-fetched if blank)</span>
-            </label>
-            <textarea
-              id="scriptureText"
-              className={[styles.textarea, styles.textareaSm].join(" ")}
-              value={scriptureText}
-              onChange={(e) => setScriptureText(e.target.value)}
-              placeholder="Paste the Bible verse here…"
-              rows={3}
-            />
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="reflection">Reflection *</label>
-            <textarea
-              id="reflection"
-              className={styles.textarea}
-              value={reflection}
-              onChange={(e) => setReflection(e.target.value)}
-              placeholder="Write the daily reflection here…"
-              rows={12}
-              required
-            />
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="prayer">Prayer *</label>
-            <textarea
-              id="prayer"
-              className={[styles.textarea, styles.textareaSm].join(" ")}
-              value={prayer}
-              onChange={(e) => setPrayer(e.target.value)}
-              placeholder="Write the closing prayer here…"
-              rows={5}
-              required
-            />
-          </div>
-
-          <div className={styles.field}>
-            <div className={styles.labelRow}>
-              <label className={styles.label} htmlFor="shareLine">
-                Share line <span className={styles.optLabel}>(optional, max 140)</span>
-              </label>
-              <span className={styles.counter}>{shareLine.length}/140</span>
-            </div>
-            <input
-              id="shareLine"
-              type="text"
-              className={styles.input}
-              value={shareLine}
-              onChange={(e) => setShareLine(e.target.value)}
-              placeholder="A punchy one-liner for social sharing…"
-              maxLength={140}
-            />
-          </div>
-
-          <div className={styles.field}>
-            <div className={styles.labelRow}>
-              <label className={styles.label} htmlFor="note">
-                Internal note <span className={styles.optLabel}>(optional, max 500)</span>
-              </label>
-              <span className={styles.counter}>{note.length}/500</span>
-            </div>
-            <textarea
-              id="note"
-              className={[styles.textarea, styles.textareaSm].join(" ")}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Notes for the editor or reviewer…"
-              rows={3}
-              maxLength={500}
-            />
-          </div>
-
-          <div className={styles.formActions}>
-            <Button
-              type="submit"
-              variant="secondary"
-              loading={isSaving}
-              disabled={anyPending && !isSaving}
+          ) : (
+            <form
+              className={styles.form}
+              onSubmit={(e) => { e.preventDefault(); saveDraft(); }}
+              noValidate
             >
-              Save draft
-            </Button>
+              {/* ── Overview ── */}
+              <section className={styles.section}>
+                <h2 className={styles.sectionLabel}>Overview</h2>
+                <div className={styles.formRow}>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="date">Date *</label>
+                    <input
+                      id="date"
+                      type="date"
+                      className={styles.input}
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="translation">Bible translation</label>
+                    <select
+                      id="translation"
+                      className={styles.select}
+                      value={translationCode}
+                      onChange={(e) => setTranslationCode(e.target.value)}
+                    >
+                      {TRANSLATIONS.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className={styles.field}>
+                  <div className={styles.labelRow}>
+                    <label className={styles.label} htmlFor="title">Title *</label>
+                    <span className={styles.counter}>{title.length}/80</span>
+                  </div>
+                  <input
+                    id="title"
+                    type="text"
+                    className={styles.input}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g. Walking in the Light"
+                    required
+                    maxLength={80}
+                  />
+                </div>
+              </section>
 
-            {!isNew && currentStatus === "draft" && (
-              <Button
-                type="button"
-                variant="primary"
-                loading={isSubmitting}
-                disabled={anyPending && !isSubmitting}
-                onClick={() => submitForReview()}
-              >
-                Submit for review
-              </Button>
-            )}
+              {/* ── Scripture ── */}
+              <section className={styles.section}>
+                <h2 className={styles.sectionLabel}>Scripture</h2>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="scriptureRef">Reference *</label>
+                  <input
+                    id="scriptureRef"
+                    type="text"
+                    className={styles.input}
+                    value={scriptureRef}
+                    onChange={(e) => setScriptureRef(e.target.value)}
+                    placeholder="e.g. John 3:16-17"
+                    required
+                  />
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="scriptureText">
+                    Verse text <span className={styles.optLabel}>(optional — auto-fetched if blank)</span>
+                  </label>
+                  <textarea
+                    id="scriptureText"
+                    className={[styles.textarea, styles.textareaSm].join(" ")}
+                    value={scriptureText}
+                    onChange={(e) => setScriptureText(e.target.value)}
+                    placeholder="Paste the Bible verse here…"
+                    rows={3}
+                  />
+                </div>
+              </section>
 
-            {!isNew && currentStatus === "in_review" && (
-              <Button
-                type="button"
-                variant="primary"
-                loading={isScheduling}
-                disabled={anyPending && !isScheduling}
-                onClick={() => schedule()}
-              >
-                Schedule
-              </Button>
-            )}
+              {/* ── Content ── */}
+              <section className={styles.section}>
+                <h2 className={styles.sectionLabel}>Content</h2>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="reflection">Reflection *</label>
+                  <textarea
+                    id="reflection"
+                    className={styles.textarea}
+                    value={reflection}
+                    onChange={(e) => setReflection(e.target.value)}
+                    placeholder="Write the daily reflection here…"
+                    rows={12}
+                    required
+                  />
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="prayer">Prayer *</label>
+                  <textarea
+                    id="prayer"
+                    className={[styles.textarea, styles.textareaSm].join(" ")}
+                    value={prayer}
+                    onChange={(e) => setPrayer(e.target.value)}
+                    placeholder="Write the closing prayer here…"
+                    rows={5}
+                    required
+                  />
+                </div>
+              </section>
 
-            {!isNew && currentStatus === "scheduled" && (
-              <Button
-                type="button"
-                variant="secondary"
-                loading={isUnscheduling}
-                disabled={anyPending && !isUnscheduling}
-                onClick={() => unschedule()}
-              >
-                Unschedule
-              </Button>
-            )}
+              {/* ── Extras ── */}
+              <section className={styles.section}>
+                <h2 className={styles.sectionLabel}>Extras</h2>
+                <div className={styles.field}>
+                  <div className={styles.labelRow}>
+                    <label className={styles.label} htmlFor="shareLine">
+                      Share line <span className={styles.optLabel}>(optional, max 140)</span>
+                    </label>
+                    <span className={styles.counter}>{shareLine.length}/140</span>
+                  </div>
+                  <input
+                    id="shareLine"
+                    type="text"
+                    className={styles.input}
+                    value={shareLine}
+                    onChange={(e) => setShareLine(e.target.value)}
+                    placeholder="A punchy one-liner for social sharing…"
+                    maxLength={140}
+                  />
+                </div>
+                <div className={styles.field}>
+                  <div className={styles.labelRow}>
+                    <label className={styles.label} htmlFor="note">
+                      Internal note <span className={styles.optLabel}>(optional, max 500)</span>
+                    </label>
+                    <span className={styles.counter}>{note.length}/500</span>
+                  </div>
+                  <textarea
+                    id="note"
+                    className={[styles.textarea, styles.textareaSm].join(" ")}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Notes for the editor or reviewer…"
+                    rows={3}
+                    maxLength={500}
+                  />
+                </div>
+              </section>
 
-            {saved && <span className={styles.savedMsg} role="status">Saved ✓</span>}
-          </div>
-        </form>
+              {/* ── Actions (sticky) ── */}
+              <div className={styles.formActions}>
+                <div className={styles.formActionsLeft}>
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    loading={isSaving}
+                    disabled={anyPending && !isSaving}
+                  >
+                    Save draft
+                  </Button>
+
+                  {!isNew && currentStatus === "draft" && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      loading={isSubmitting}
+                      disabled={anyPending && !isSubmitting}
+                      onClick={() => submitForReview()}
+                    >
+                      Submit for review
+                    </Button>
+                  )}
+
+                  {!isNew && currentStatus === "in_review" && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      loading={isScheduling}
+                      disabled={anyPending && !isScheduling}
+                      onClick={() => schedule()}
+                    >
+                      Schedule
+                    </Button>
+                  )}
+
+                  {!isNew && currentStatus === "scheduled" && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      loading={isUnscheduling}
+                      disabled={anyPending && !isUnscheduling}
+                      onClick={() => unschedule()}
+                    >
+                      Unschedule
+                    </Button>
+                  )}
+                </div>
+
+                {saved && <span className={styles.savedMsg} role="status">Saved ✓</span>}
+              </div>
+            </form>
+          )}
+        </div>
       </main>
+
+      {/* ── Mobile bottom nav ── */}
+      <nav className={styles.mobileNav} aria-label="Main navigation">
+        <a className={styles.mobileNavItem} href="/">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M3 12L12 3l9 9"/><path d="M9 21V12h6v9"/>
+          </svg>
+          Dashboard
+        </a>
+        <a className={`${styles.mobileNavItem} ${styles.mobileNavActive}`} href="/devotionals">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          Devotionals
+        </a>
+        <a className={styles.mobileNavItem} href="/team">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          Team
+        </a>
+      </nav>
     </div>
   );
 }

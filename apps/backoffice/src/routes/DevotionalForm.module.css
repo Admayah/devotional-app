@@ -1,13 +1,16 @@
 .root {
   display: grid;
   grid-template-columns: 240px 1fr;
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
   background: var(--bg);
 }
 
 @media (max-width: 1023px) {
   .root { grid-template-columns: 1fr; }
 }
+
+/* ── Sidebar ────────────────────────────────────────────────────────────── */
 
 .sidebar {
   background: var(--surface);
@@ -16,6 +19,7 @@
   flex-direction: column;
   gap: var(--space-6);
   padding: var(--space-6) var(--space-4);
+  overflow-y: auto;
 }
 
 @media (max-width: 1023px) {
@@ -57,14 +61,31 @@
   font-weight: 500;
 }
 
+/* ── Main ───────────────────────────────────────────────────────────────── */
+
 .main {
+  overflow-y: auto;
+  /* clearance for mobile nav */
+  padding-bottom: calc(var(--space-6) + 72px);
+}
+
+@media (min-width: 1024px) {
+  .main { padding-bottom: 0; }
+}
+
+.inner {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   padding: var(--space-6);
-  overflow-y: auto;
   max-width: 760px;
 }
+
+@media (max-width: 600px) {
+  .inner { padding: var(--space-5) var(--space-4); }
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
 
 .header {
   display: flex;
@@ -76,20 +97,27 @@
 .headerLeft {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   background: none;
   border: none;
   color: var(--text-secondary);
   font-size: var(--text-label);
   cursor: pointer;
-  padding: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-btn);
   font-family: var(--font-sans);
+  transition: background var(--duration-fast), color var(--duration-fast);
+  flex-shrink: 0;
 }
 
 .back:hover {
+  background: var(--highlight);
   color: var(--text-primary);
 }
 
@@ -100,10 +128,7 @@
   margin: 0;
 }
 
-.loadingMsg {
-  color: var(--text-secondary);
-  font-size: var(--text-label);
-}
+/* ── Error banner ───────────────────────────────────────────────────────── */
 
 .errorBanner {
   display: flex;
@@ -128,11 +153,60 @@
   padding: 0;
 }
 
+/* ── Loading skeleton ───────────────────────────────────────────────────── */
+
+.loadingForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+
+.loadingSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.loadingRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+/* ── Form ───────────────────────────────────────────────────────────────── */
+
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
+
+/* ── Section grouping ───────────────────────────────────────────────────── */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.sectionLabel {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  margin: 0 0 var(--space-1);
+}
+
+/* ── Fields ─────────────────────────────────────────────────────────────── */
 
 .formRow {
   display: grid;
@@ -140,7 +214,7 @@
   gap: var(--space-4);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 500px) {
   .formRow { grid-template-columns: 1fr; }
 }
 
@@ -171,6 +245,7 @@
   font-size: var(--text-caption);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .input,
@@ -178,25 +253,26 @@
   font-family: var(--font-sans);
   font-size: var(--text-bo-body);
   color: var(--text-primary);
-  background: var(--surface);
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-btn);
   padding: var(--space-3) var(--space-4);
   outline: none;
   width: 100%;
-  transition: border-color var(--duration-fast);
+  transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
 }
 
 .input:focus,
 .select:focus {
   border-color: var(--accent-fill);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-fill) 15%, transparent);
 }
 
 .textarea {
   font-family: var(--font-sans);
   font-size: var(--text-bo-body);
   color: var(--text-primary);
-  background: var(--surface);
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-btn);
   padding: var(--space-3) var(--space-4);
@@ -204,11 +280,12 @@
   width: 100%;
   resize: vertical;
   line-height: 1.65;
-  transition: border-color var(--duration-fast);
+  transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
 }
 
 .textarea:focus {
   border-color: var(--accent-fill);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-fill) 15%, transparent);
 }
 
 .textareaSm {
@@ -216,17 +293,75 @@
   min-height: 80px;
 }
 
+/* ── Sticky action bar ──────────────────────────────────────────────────── */
+
 .formActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding: var(--space-4) 0;
+  margin-top: var(--space-2);
+  z-index: 10;
+}
+
+.formActionsLeft {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
 }
 
 .savedMsg {
   font-size: var(--text-label);
   color: var(--teal);
   font-weight: 500;
+}
+
+/* ── Mobile bottom nav ──────────────────────────────────────────────────── */
+
+.mobileNav {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .mobileNav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.mobileNavItem {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color var(--duration-fast);
+}
+
+.mobileNavItem:hover {
+  color: var(--text-primary);
+}
+
+.mobileNavActive {
+  color: var(--accent-fill);
 }
