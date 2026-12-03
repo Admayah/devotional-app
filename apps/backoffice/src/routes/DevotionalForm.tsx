@@ -102,7 +102,7 @@ export function DevotionalForm() {
   const [showPreview, setShowPreview] = useState(false);
 
   const { mutate: generate, isPending: isGenerating } = useMutation({
-    mutationFn: () => adminApi.generateDevotional({ date: date || undefined, translationCode }),
+    mutationFn: () => adminApi.generateDevotional({ ...(date ? { date } : {}), translationCode }),
     onSuccess: (data) => {
       setDate(data.date);
       setTitle(data.title);

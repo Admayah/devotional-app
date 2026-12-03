@@ -22,7 +22,7 @@ async function request<T>(path: string, init: RequestInit = {}, signal?: AbortSi
   };
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  const res = await fetch(path, { ...init, headers, signal });
+  const res = await fetch(path, { ...init, headers, ...(signal != null ? { signal } : {}) });
   if (!res.ok) {
     const body = await res.json().catch(() => ({})) as { error?: { message?: string } };
     throw new Error(body.error?.message ?? `HTTP ${res.status}`);
