@@ -436,8 +436,8 @@ export function DevotionalForm() {
 
       {/* ── Preview modal ── */}
       {showPreview && (
-        <div className={styles.previewOverlay} role="dialog" aria-modal aria-label="Devotional preview">
-          <div className={styles.previewPanel}>
+        <div className={styles.previewOverlay} role="dialog" aria-modal aria-label="Devotional preview" onClick={() => setShowPreview(false)}>
+          <div className={styles.previewPanel} onClick={(e) => e.stopPropagation()}>
             <div className={styles.previewHeader}>
               <span className={styles.previewTitle}>Preview</span>
               <button className={styles.previewClose} onClick={() => setShowPreview(false)} aria-label="Close preview">
