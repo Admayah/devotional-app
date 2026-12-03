@@ -99,6 +99,7 @@ export function DevotionalForm() {
   });
 
   const [seasonBadge, setSeasonBadge] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
 
   const { mutate: generate, isPending: isGenerating } = useMutation({
     mutationFn: () => adminApi.generateDevotional({ date: date || undefined, translationCode }),
@@ -146,6 +147,19 @@ export function DevotionalForm() {
             </div>
             <div className={styles.headerRight}>
               {!isNew && <StatusChip status={currentStatus} />}
+              {(title || reflection) && (
+                <button
+                  type="button"
+                  className={styles.previewBtn}
+                  onClick={() => setShowPreview(true)}
+                  title="Preview how this devotional will look in the app"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  Preview
+                </button>
+              )}
               <button
                 type="button"
                 className={styles.generateBtn}
@@ -419,6 +433,59 @@ export function DevotionalForm() {
           )}
         </div>
       </main>
+
+      {/* ── Preview modal ── */}
+      {showPreview && (
+        <div className={styles.previewOverlay} role="dialog" aria-modal aria-label="Devotional preview">
+          <div className={styles.previewPanel}>
+            <div className={styles.previewHeader}>
+              <span className={styles.previewTitle}>Preview</span>
+              <button className={styles.previewClose} onClick={() => setShowPreview(false)} aria-label="Close preview">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+            <div className={styles.previewBody}>
+              <div className={styles.previewCard}>
+                {date && <p className={styles.previewDate}>{new Date(date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>}
+                {title && <h2 className={styles.previewHeading}>{title}</h2>}
+                {scriptureRef && (
+                  <div className={styles.previewScripture}>
+                    <p className={styles.previewScriptureRef}>{scriptureRef} · {translationCode}</p>
+                    {scriptureText && <p className={styles.previewScriptureText}>"{scriptureText}"</p>}
+                  </div>
+                )}
+                {reflection && (
+                  <div className={styles.previewSection}>
+                    <h3 className={styles.previewSectionTitle}>Reflection</h3>
+                    {reflection.split("\n").filter(Boolean).map((para, i) => (
+                      <p key={i} className={styles.previewPara}>{para}</p>
+                    ))}
+                  </div>
+                )}
+                {prayer && (
+                  <div className={styles.previewSection}>
+                    <h3 className={styles.previewSectionTitle}>Prayer</h3>
+                    {prayer.split("\n").filter(Boolean).map((para, i) => (
+                      <p key={i} className={styles.previewPara}>{para}</p>
+                    ))}
+                  </div>
+                )}
+                {shareLine && (
+                  <div className={styles.previewShareLine}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                    </svg>
+                    {shareLine}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Mobile bottom nav ── */}
       <nav className={styles.mobileNav} aria-label="Main navigation">
