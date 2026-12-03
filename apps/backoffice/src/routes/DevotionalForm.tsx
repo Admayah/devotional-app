@@ -98,6 +98,24 @@ export function DevotionalForm() {
     onError: (err) => setError((err as Error).message),
   });
 
+  const [seasonBadge, setSeasonBadge] = useState<string | null>(null);
+
+  const { mutate: generate, isPending: isGenerating } = useMutation({
+    mutationFn: () => adminApi.generateDevotional({ date: date || undefined, translationCode }),
+    onSuccess: (data) => {
+      setDate(data.date);
+      setTitle(data.title);
+      setScriptureRef(data.scriptureRef);
+      setTranslationCode(data.translationCode);
+      setScriptureText(data.scriptureText);
+      setReflection(data.reflection);
+      setPrayer(data.prayer);
+      setShareLine(data.shareLine);
+      setSeasonBadge(data.seasonDetail);
+    },
+    onError: (err) => setError((err as Error).message),
+  });
+
   const anyPending = isSaving || isSubmitting || isScheduling || isUnscheduling;
 
   return (
@@ -126,8 +144,40 @@ export function DevotionalForm() {
               </button>
               <h1 className={styles.title}>{isNew ? "New devotional" : "Edit devotional"}</h1>
             </div>
-            {!isNew && <StatusChip status={currentStatus} />}
+            <div className={styles.headerRight}>
+              {!isNew && <StatusChip status={currentStatus} />}
+              <button
+                type="button"
+                className={styles.generateBtn}
+                onClick={() => generate()}
+                disabled={isGenerating || anyPending}
+                title="Auto-generate a devotional for the current season"
+              >
+                {isGenerating ? (
+                  <>
+                    <span className={styles.generateSpinner} aria-hidden />
+                    Generating…
+                  </>
+                ) : (
+                  <>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                    </svg>
+                    Auto-generate
+                  </>
+                )}
+              </button>
+            </div>
           </header>
+
+          {seasonBadge && (
+            <div className={styles.seasonBadge} role="status">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
+              </svg>
+              {seasonBadge}
+            </div>
+          )}
 
           {error && (
             <div className={styles.errorBanner} role="alert">

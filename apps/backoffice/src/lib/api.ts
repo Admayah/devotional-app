@@ -129,4 +129,21 @@ export const adminApi = {
       method: "POST",
       body: JSON.stringify({}),
     }),
+
+  generateDevotional: (params?: { date?: string; translationCode?: string }) =>
+    request<{
+      date: string;
+      title: string;
+      scriptureRef: string;
+      scriptureText: string;
+      reflection: string;
+      prayer: string;
+      shareLine: string;
+      translationCode: string;
+      season: string;
+      seasonDetail: string;
+    }>("/v1/admin/devotionals/generate", {
+      method: "POST",
+      body: JSON.stringify(params ?? {}),
+    }),
 };
