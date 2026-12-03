@@ -14,7 +14,7 @@ export function clearAdminToken(): void {
 
 // ── HTTP client ───────────────────────────────────────────────────────────────
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, signal?: AbortSignal): Promise<T> {
   const token = getAdminToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -22,7 +22,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   };
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  const res = await fetch(path, { ...init, headers });
+  const res = await fetch(path, { ...init, headers, signal });
   if (!res.ok) {
     const body = await res.json().catch(() => ({})) as { error?: { message?: string } };
     throw new Error(body.error?.message ?? `HTTP ${res.status}`);
@@ -86,12 +86,14 @@ export const authApi = {
 // ── Admin API ─────────────────────────────────────────────────────────────────
 
 export const adminApi = {
-  listDevotionals: (params?: { page?: number; status?: string }) => {
+  listDevotionals: (params?: { page?: number; status?: string }, signal?: AbortSignal) => {
     const qs = new URLSearchParams();
     if (params?.page) qs.set("page", String(params.page));
     if (params?.status) qs.set("status", params.status);
     return request<{ data: DevotionalRow[]; total: number; page: number }>(
       `/v1/admin/devotionals?${qs.toString()}`,
+      {},
+      signal,
     );
   },
 
