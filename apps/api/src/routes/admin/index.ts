@@ -140,6 +140,38 @@ export async function adminRoutes(app: FastifyInstance) {
     return reply.status(201).send({ id: devo.id });
   });
 
+  // ── Auto-generate devotional ──────────────────────────────────────────────
+
+  app.post("/devotionals/generate", async (req, reply) => {
+    const body = (req.body ?? {}) as { date?: string; translationCode?: string };
+    const targetDate = body.date ? new Date(body.date) : new Date();
+    const translationCode = body.translationCode ?? "KJV";
+    const dateStr = targetDate.toISOString().slice(0, 10);
+
+    const ctx = getSeasonContext(targetDate);
+
+    try {
+      const generated = await llm.generate({
+        date: dateStr,
+        season: ctx.season,
+        seasonDetail: ctx.seasonDetail,
+        dayOfWeek: ctx.dayOfWeek,
+        translationCode,
+      });
+
+      return reply.send({
+        ...generated,
+        date: dateStr,
+        translationCode,
+        season: ctx.season,
+        seasonDetail: ctx.seasonDetail,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Generation failed";
+      return reply.status(500).send({ error: { code: "generation_failed", message } });
+    }
+  });
+
   // ── Get devotional ────────────────────────────────────────────────────────
 
   app.get("/devotionals/:id", async (req, reply) => {
@@ -298,38 +330,6 @@ export async function adminRoutes(app: FastifyInstance) {
     return reply.send(rows.map((r) => ({
       id: r.id, action: r.action, note: r.note, createdAt: r.createdAt,
     })));
-  });
-
-  // ── Auto-generate devotional ──────────────────────────────────────────────
-
-  app.post("/devotionals/generate", async (req, reply) => {
-    const body = (req.body ?? {}) as { date?: string; translationCode?: string };
-    const targetDate = body.date ? new Date(body.date) : new Date();
-    const translationCode = body.translationCode ?? "KJV";
-    const dateStr = targetDate.toISOString().slice(0, 10);
-
-    const ctx = getSeasonContext(targetDate);
-
-    try {
-      const generated = await llm.generate({
-        date: dateStr,
-        season: ctx.season,
-        seasonDetail: ctx.seasonDetail,
-        dayOfWeek: ctx.dayOfWeek,
-        translationCode,
-      });
-
-      return reply.send({
-        ...generated,
-        date: dateStr,
-        translationCode,
-        season: ctx.season,
-        seasonDetail: ctx.seasonDetail,
-      });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Generation failed";
-      return reply.status(500).send({ error: { code: "generation_failed", message } });
-    }
   });
 
   // ── Stubs (Phase 3+) ──────────────────────────────────────────────────────
