@@ -71,6 +71,23 @@ export interface StaffInfo {
   role: string;
 }
 
+export type StaffRole = "writer" | "editor" | "admin";
+export type StaffStatus = "invited" | "active" | "deactivated";
+
+export interface TeamMember {
+  id: string;
+  email: string;
+  name: string;
+  role: StaffRole;
+  status: StaffStatus;
+  lastActiveAt: string | null;
+}
+
+export interface InviteInfo {
+  email: string;
+  role: StaffRole;
+}
+
 // ── Auth API ──────────────────────────────────────────────────────────────────
 
 export const authApi = {
@@ -85,6 +102,32 @@ export const authApi = {
 
   signOut: () =>
     request<{ ok: boolean }>("/v1/admin/auth/sign-out", { method: "POST", body: JSON.stringify({}) }),
+};
+
+// ── Public invite API (no auth) ───────────────────────────────────────────────
+
+export const inviteApi = {
+  getInvite: async (token: string): Promise<InviteInfo> => {
+    const res = await fetch(`/v1/admin/invites/${encodeURIComponent(token)}`);
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({})) as { error?: { message?: string } };
+      throw new Error(body.error?.message ?? `HTTP ${res.status}`);
+    }
+    return res.json() as Promise<InviteInfo>;
+  },
+
+  acceptInvite: async (token: string, name: string): Promise<{ ok: boolean }> => {
+    const res = await fetch(`/v1/admin/invites/${encodeURIComponent(token)}/accept`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({})) as { error?: { message?: string } };
+      throw new Error(body.error?.message ?? `HTTP ${res.status}`);
+    }
+    return res.json() as Promise<{ ok: boolean }>;
+  },
 };
 
 // ── Admin API ─────────────────────────────────────────────────────────────────
@@ -130,6 +173,27 @@ export const adminApi = {
 
   unscheduleDevotional: (id: string) =>
     request<{ ok: boolean }>(`/v1/admin/devotionals/${id}/unschedule`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
+
+  listTeam: (signal?: AbortSignal) =>
+    request<TeamMember[]>("/v1/admin/team", {}, signal),
+
+  inviteTeamMember: (body: { email: string; role: StaffRole }) =>
+    request<{ ok: boolean; _devToken?: string }>("/v1/admin/invites", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  deactivateMember: (id: string) =>
+    request<{ ok: boolean }>(`/v1/admin/team/${id}/deactivate`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
+
+  reactivateMember: (id: string) =>
+    request<{ ok: boolean }>(`/v1/admin/team/${id}/reactivate`, {
       method: "POST",
       body: JSON.stringify({}),
     }),

@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
-import { eq, and } from "drizzle-orm";
+import { eq, and, gte, isNull } from "drizzle-orm";
 import { db } from "../../db/index.js";
-import { shares, devotionals, versions } from "../../db/schema.js";
+import { shares, devotionals, versions, staffInvites, staffUsers } from "../../db/schema.js";
+import { hashToken } from "../../lib/crypto.js";
 import type { OgImageOptions } from "../../lib/ogImage.js";
 import { generateOgImage } from "../../lib/ogImage.js";
 
@@ -341,5 +342,54 @@ export async function publicRoutes(app: FastifyInstance) {
       .header("Content-Type", "image/png")
       .header("Cache-Control", "public, max-age=86400, stale-while-revalidate=3600")
       .send(png);
+  });
+
+  // ── Invite acceptance (unauthenticated) ───────────────────────────────────
+
+  app.get("/v1/admin/invites/:token", async (req, reply) => {
+    const { token } = req.params as { token: string };
+    const tokenHash = hashToken(token);
+    const invite = await db.query.staffInvites.findFirst({
+      where: and(
+        eq(staffInvites.tokenHash, tokenHash),
+        isNull(staffInvites.acceptedAt),
+        gte(staffInvites.expiresAt, new Date()),
+      ),
+    });
+    if (!invite) {
+      return reply.status(404).send({ error: { code: "invalid_token", message: "Invite not found or expired." } });
+    }
+    return reply.send({ email: invite.email, role: invite.role });
+  });
+
+  app.post("/v1/admin/invites/:token/accept", async (req, reply) => {
+    const { token } = req.params as { token: string };
+    const body = req.body as { name?: string };
+    const name = body.name?.trim();
+
+    if (!name) return reply.status(400).send({ error: { code: "missing_name", message: "Name required." } });
+
+    const tokenHash = hashToken(token);
+    const invite = await db.query.staffInvites.findFirst({
+      where: and(
+        eq(staffInvites.tokenHash, tokenHash),
+        isNull(staffInvites.acceptedAt),
+        gte(staffInvites.expiresAt, new Date()),
+      ),
+    });
+
+    if (!invite) {
+      return reply.status(400).send({ error: { code: "invalid_token", message: "Invite not found or expired." } });
+    }
+
+    const existing = await db.query.staffUsers.findFirst({ where: eq(staffUsers.email, invite.email) });
+    if (existing) {
+      return reply.status(409).send({ error: { code: "already_exists", message: "Account already exists for this email." } });
+    }
+
+    await db.insert(staffUsers).values({ email: invite.email, name, role: invite.role, status: "active" });
+    await db.update(staffInvites).set({ acceptedAt: new Date() }).where(eq(staffInvites.id, invite.id));
+
+    return reply.send({ ok: true });
   });
 }

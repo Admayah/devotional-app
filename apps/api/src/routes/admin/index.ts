@@ -1,10 +1,12 @@
 import type { FastifyInstance } from "fastify";
-import { eq, and, desc, asc, count, gte, lte } from "drizzle-orm";
+import { eq, and, desc, asc, count, gte, lte, ne } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
 import { db } from "../../db/index.js";
-import { devotionals, versions, revisions, readers } from "../../db/schema.js";
+import { devotionals, versions, revisions, readers, staffUsers, staffInvites } from "../../db/schema.js";
 import { requireAdmin } from "../../plugins/requireAdmin.js";
 import { createLlmAdapter } from "../../adapters/llm.js";
 import { getSeasonContext } from "../../lib/season.js";
+import { hashToken } from "../../lib/crypto.js";
 
 const llm = createLlmAdapter();
 
@@ -337,10 +339,70 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get("/devotionals/:id/versions/:lang", async (_req, reply) => reply.send(null));
   app.patch("/devotionals/:id/versions/:lang", async (_req, reply) => reply.send({ ok: true }));
 
-  app.get("/team", async (_req, reply) => reply.send([]));
-  app.patch("/team/:id", async (_req, reply) => reply.send({ ok: true }));
-  app.post("/team/:id/deactivate", async (_req, reply) => reply.send({ ok: true }));
-  app.post("/team/:id/reactivate", async (_req, reply) => reply.send({ ok: true }));
+  // ── Team ──────────────────────────────────────────────────────────────────
+
+  app.get("/team", async (_req, reply) => {
+    const members = await db.query.staffUsers.findMany({
+      where: ne(staffUsers.status, "deactivated"),
+      orderBy: [asc(staffUsers.createdAt)],
+    });
+    return reply.send(members.map((m) => ({
+      id: m.id, email: m.email, name: m.name, role: m.role,
+      status: m.status, lastActiveAt: m.lastActiveAt,
+    })));
+  });
+
+  app.post("/team/:id/deactivate", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    if (id === req.staffId) {
+      return reply.status(400).send({ error: { code: "self_deactivate", message: "You cannot deactivate yourself." } });
+    }
+    await db.update(staffUsers).set({ status: "deactivated" }).where(eq(staffUsers.id, id));
+    return reply.send({ ok: true });
+  });
+
+  app.post("/team/:id/reactivate", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    await db.update(staffUsers).set({ status: "active" }).where(eq(staffUsers.id, id));
+    return reply.send({ ok: true });
+  });
+
+  // ── Invites ───────────────────────────────────────────────────────────────
+
+  app.post("/invites", async (req, reply) => {
+    const body = req.body as { email?: string; role?: string };
+    const email = body.email?.toLowerCase().trim();
+    const role = body.role as "writer" | "editor" | "admin" | undefined;
+
+    if (!email) return reply.status(400).send({ error: { code: "missing_email", message: "Email required." } });
+    if (!role || !["writer", "editor", "admin"].includes(role)) {
+      return reply.status(400).send({ error: { code: "invalid_role", message: "Role must be writer, editor, or admin." } });
+    }
+
+    const existing = await db.query.staffUsers.findFirst({ where: eq(staffUsers.email, email) });
+    if (existing) {
+      return reply.status(409).send({ error: { code: "already_exists", message: "A staff member with that email already exists." } });
+    }
+
+    const token = randomBytes(32).toString("base64url");
+    const tokenHash = hashToken(token);
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+
+    await db.insert(staffInvites).values({
+      email, role, tokenHash,
+      ...(req.staffId != null ? { invitedBy: req.staffId } : {}),
+      expiresAt,
+    });
+
+    const BACKOFFICE_URL = process.env["BACKOFFICE_URL"] ?? "http://localhost:5174";
+    const link = `${BACKOFFICE_URL}/accept-invite?token=${token}`;
+    app.log.info(`[invite] ${email} → ${link}`);
+
+    // Prod: send email here (mailer integration in Phase 3+)
+    // await mailer.sendInvite(email, link);
+
+    return reply.status(201).send({ ok: true, ...(process.env["NODE_ENV"] !== "production" ? { _devToken: token } : {}) });
+  });
 
   app.get("/voices", async (_req, reply) => reply.send([]));
   app.get("/pronunciations", async (_req, reply) => reply.send([]));
@@ -355,9 +417,6 @@ export async function adminRoutes(app: FastifyInstance) {
 
   app.post("/imports", async (_req, reply) => reply.status(201).send({ id: crypto.randomUUID(), report: null }));
   app.post("/imports/:id/confirm", async (_req, reply) => reply.send({ ok: true }));
-
-  app.post("/invites", async (_req, reply) => reply.status(201).send({ ok: true }));
-  app.post("/invites/:token/accept", async (_req, reply) => reply.send({ ok: true }));
 
   app.post("/revisions/:rid/restore", async (_req, reply) => reply.send({ ok: true }));
 

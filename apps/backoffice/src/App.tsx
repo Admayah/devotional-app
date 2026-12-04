@@ -5,6 +5,8 @@ import { SignIn } from "./routes/SignIn.js";
 import { MagicLinkLanding } from "./routes/MagicLinkLanding.js";
 import { Devotionals } from "./routes/Devotionals.js";
 import { DevotionalForm } from "./routes/DevotionalForm.js";
+import { Team } from "./routes/Team.js";
+import { AcceptInvite } from "./routes/AcceptInvite.js";
 import { getAdminToken } from "./lib/api.js";
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } });
@@ -21,11 +23,13 @@ export function App() {
         <Routes>
           <Route path="/sign-in" element={<SignIn />} />
           <Route path="/magic-link" element={<MagicLinkLanding />} />
+          <Route path="/accept-invite" element={<AcceptInvite />} />
           <Route element={<RequireAuth />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/devotionals" element={<Devotionals />} />
             <Route path="/devotionals/new" element={<DevotionalForm />} />
             <Route path="/devotionals/:id" element={<DevotionalForm />} />
+            <Route path="/team" element={<Team />} />
             {import.meta.env.DEV && <Route path="/dev/ui" element={<DevUiLazy />} />}
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
