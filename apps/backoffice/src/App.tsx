@@ -1,12 +1,18 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Dashboard } from "./routes/Dashboard.js";
 import { SignIn } from "./routes/SignIn.js";
 import { MagicLinkLanding } from "./routes/MagicLinkLanding.js";
 import { Devotionals } from "./routes/Devotionals.js";
 import { DevotionalForm } from "./routes/DevotionalForm.js";
+import { getAdminToken } from "./lib/api.js";
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } });
+
+function RequireAuth() {
+  if (!getAdminToken()) return <Navigate to="/sign-in" replace />;
+  return <Outlet />;
+}
 
 export function App() {
   return (
@@ -15,16 +21,13 @@ export function App() {
         <Routes>
           <Route path="/sign-in" element={<SignIn />} />
           <Route path="/magic-link" element={<MagicLinkLanding />} />
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/devotionals" element={<Devotionals />} />
-          <Route path="/devotionals/new" element={<DevotionalForm />} />
-          <Route path="/devotionals/:id" element={<DevotionalForm />} />
-          {import.meta.env.DEV && (
-            <Route
-              path="/dev/ui"
-              element={<DevUiLazy />}
-            />
-          )}
+          <Route element={<RequireAuth />}>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/devotionals" element={<Devotionals />} />
+            <Route path="/devotionals/new" element={<DevotionalForm />} />
+            <Route path="/devotionals/:id" element={<DevotionalForm />} />
+            {import.meta.env.DEV && <Route path="/dev/ui" element={<DevUiLazy />} />}
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

@@ -24,6 +24,10 @@ async function request<T>(path: string, init: RequestInit = {}, signal?: AbortSi
 
   const res = await fetch(path, { ...init, headers, ...(signal != null ? { signal } : {}) });
   if (!res.ok) {
+    if (res.status === 401) {
+      clearAdminToken();
+      window.location.href = "/sign-in";
+    }
     const body = await res.json().catch(() => ({})) as { error?: { message?: string } };
     throw new Error(body.error?.message ?? `HTTP ${res.status}`);
   }
