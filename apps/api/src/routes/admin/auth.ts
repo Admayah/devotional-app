@@ -4,6 +4,7 @@ import { eq, and, gt, isNull } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { staffUsers, staffMagicLinks } from "../../db/schema.js";
 import { hashToken } from "../../lib/crypto.js";
+import { mailer } from "../../lib/mailer.js";
 
 const IS_DEV = process.env["NODE_ENV"] !== "production";
 const MAGIC_LINK_TTL_MS = 15 * 60 * 1000;
@@ -41,9 +42,9 @@ export async function adminAuthRoutes(app: FastifyInstance) {
       return reply.status(202).send({ ok: true, _devToken: token });
     }
 
-    // Prod: send email here (mailer integration in Phase 3+)
-    // await mailer.sendMagicLink(email, `${BACKOFFICE_URL}/magic-link?token=${token}`);
-    app.log.info(`[magic-link] ${BACKOFFICE_URL}/magic-link?token=${token}`);
+    const link = `${BACKOFFICE_URL}/magic-link?token=${token}`;
+    app.log.info(`[magic-link] ${link}`);
+    await mailer.sendMagicLink(email, link);
     return reply.status(202).send({ ok: true });
   });
 

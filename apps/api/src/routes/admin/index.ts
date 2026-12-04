@@ -7,6 +7,7 @@ import { requireAdmin } from "../../plugins/requireAdmin.js";
 import { createLlmAdapter } from "../../adapters/llm.js";
 import { getSeasonContext } from "../../lib/season.js";
 import { hashToken } from "../../lib/crypto.js";
+import { mailer } from "../../lib/mailer.js";
 
 const llm = createLlmAdapter();
 
@@ -398,8 +399,10 @@ export async function adminRoutes(app: FastifyInstance) {
     const link = `${BACKOFFICE_URL}/accept-invite?token=${token}`;
     app.log.info(`[invite] ${email} → ${link}`);
 
-    // Prod: send email here (mailer integration in Phase 3+)
-    // await mailer.sendInvite(email, link);
+    const inviter = req.staffId
+      ? await db.query.staffUsers.findFirst({ where: eq(staffUsers.id, req.staffId) })
+      : undefined;
+    await mailer.sendInvite(email, role, link, inviter?.name ?? undefined);
 
     return reply.status(201).send({ ok: true, ...(process.env["NODE_ENV"] !== "production" ? { _devToken: token } : {}) });
   });
